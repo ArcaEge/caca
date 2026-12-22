@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci && npm run latest
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
@@ -95,7 +95,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci && npm run latest
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:

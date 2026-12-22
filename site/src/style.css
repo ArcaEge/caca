@@ -184,9 +184,30 @@ a { color: inherit; text-underline-offset: 3px; }
 /* One file has its name in the bar already. */
 .view.is-one .cad-file-head { display: none; }
 
-.view .cad-files { display: grid; grid-template-columns: minmax(250px, min(400px, 32%)) minmax(0, 1fr); height: 100%; border-top: 0; }
+.view .cad-files { display: grid; grid-template-columns: clamp(180px, var(--files-width, clamp(250px, 32%, 400px)), calc(100% - 320px)) minmax(0, 1fr); height: 100%; border-top: 0; }
 .view .cad-files .cad-files-pane { max-height: none; border-right: 1px solid var(--line); }
-.view .cad-files .cad-files-preview { min-height: 0; }
+.view .cad-files .cad-files-pane, .view .cad-files .files-edge { grid-area: 1 / 1; }
+.view .cad-files .cad-files-preview { grid-area: 1 / 2; min-height: 0; min-width: 0; }
+/* The edge between them, wider to grab than it looks. */
+.files-edge {
+    position: relative;
+    z-index: 5;
+    justify-self: end;
+    width: 11px;
+    margin-right: -6px;
+    cursor: col-resize;
+    touch-action: none;
+}
+.files-edge::after {
+    content: '';
+    position: absolute;
+    inset: 0 4px;
+    background: var(--red);
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+.files-edge:hover::after, .files-edge.is-dragging::after, .files-edge:focus-visible::after { opacity: 1; }
+.files-edge:focus-visible { outline: 0; }
 .view .cad-files:has(.cad-files-preview[hidden])::after { content: 'Pick a file to look at it.'; place-self: center; color: var(--ink-2); font-size: 19px; }
 .view .cad-root .cad-pane-title, .view .cad-root .cad-dialog-title { text-transform: none; letter-spacing: 0; }
 .view .cad-root { font-size: 14px; }
@@ -214,6 +235,8 @@ a { color: inherit; text-underline-offset: 3px; }
 
 @media (max-width: 860px) {
     .view .cad-files { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 30%) minmax(0, 1fr); }
+    .view .cad-files .cad-files-preview { grid-area: 2 / 1; }
+    .view .cad-files .files-edge { display: none; }
     .view .cad-files .cad-files-pane { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 

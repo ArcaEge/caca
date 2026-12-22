@@ -25,6 +25,7 @@ It has no build step. A page can serve `viewer/src` as it is with an import map,
 ## The site
 
 - `main.js`: the start page, and one opening at a time
+- `file-list.js`: the draggable edge of the list of files
 - `files-plugin.js`: files from a picker or a drop as a unc plugin, so that together they behave like a zip's
 - `links.js`: a share link as the address its file downloads from
 - `fetch-link.js`: downloads it, straight from its site first and through the proxy if that fails

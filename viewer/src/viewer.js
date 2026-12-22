@@ -32,7 +32,7 @@ const isTyping = (target) => (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) &
 
 // Puts a viewer in `host`, an empty element. docs/using-the-viewer.md lists
 // the options. Returns { destroy() }, which takes it down again.
-export function mount(host, { open, app = FUSION, icons: given, fullPage = true, starting = 'Downloading…', onSummary = () => {} }) {
+export function mount(host, { open, app = FUSION, icons: given, fullPage = true, starting = 'Downloading…', hideEmptyTimeline = false, onSummary = () => {} }) {
     if (mounted.has(host)) return null;
     mounted.add(host);
     const icons = iconSet(given);
@@ -58,6 +58,8 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
 
     const frame = host.querySelector('.cad');
     const stage = host.querySelector('[data-cad-stage]');
+    // Not there until there is a history to show, where the page asks for that.
+    host.querySelector('[data-cad-timeline]').hidden = hideEmptyTimeline;
     const statusLine = host.querySelector('[data-cad-status]');
     const dialog = host.querySelector('[data-cad-dialog]');
     const theme = themeOf(frame);
@@ -2648,6 +2650,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         load.textContent = app.timelineButton || 'Load the timeline';
         decorate(load, icons.tools.list);
         label.replaceChildren(load);
+        bar.hidden = false;
         label.hidden = false;
         load.addEventListener('click', async () => {
             load.disabled = true;
@@ -2681,6 +2684,8 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         const bar = host.querySelector('[data-cad-timeline]');
         const track = bar.querySelector('[data-cad-steps]');
         const label = bar.querySelector('[data-cad-step]');
+        if (!steps.length && hideEmptyTimeline) return;
+        bar.hidden = false;
         if (!steps.length) {
             label.textContent = app.noTimeline;
             label.hidden = false;

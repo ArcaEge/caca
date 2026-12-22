@@ -262,6 +262,53 @@ describe('the look', () => {
         }), 1, 'the toolbar wraps');
         await page.context().close();
     });
+    test('the list of files is dragged wider, and stays so', async () => {
+        const page = await visit();
+        const zip = file('project.zip', zipOf({ 'box.stl': stlBox([10, 20, 30]), 'other.stl': stlBox([1, 2, 3]) }));
+        await page.setInputFiles('#files', zip);
+        await drawn(page);
+        const width = () => page.locator('.cad-files-pane').evaluate((node) => node.getBoundingClientRect().width);
+        const before_ = await width();
+        const edge = await page.locator('.files-edge').boundingBox();
+        const [x, y] = [edge.x + edge.width / 2, edge.y + edge.height / 2];
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 60, y, { steps: 4 });
+        await page.mouse.move(x + 120, y, { steps: 4 });
+        await picture(page, 'files-dragged');
+        await page.mouse.up();
+        assert.equal(await width(), before_ + 120);
+        await page.reload();
+        await page.setInputFiles('#files', zip);
+        await drawn(page);
+        assert.equal(await width(), before_ + 120);
+        const wide = await page.locator('.cad-stage > canvas').evaluate((node) => node.getBoundingClientRect().right);
+        assert.ok(Math.abs(wide - await page.evaluate(() => innerWidth)) < 2, 'the model does not fill the rest');
+        await page.locator('.files-edge').press('ArrowLeft');
+        assert.equal(await width(), before_ + 96);
+        const now = await page.locator('.files-edge').boundingBox();
+        await page.mouse.move(now.x + now.width / 2, y);
+        await page.mouse.down();
+        await page.mouse.move(2, y, { steps: 3 });
+        await page.mouse.up();
+        assert.equal(await width(), 180);
+        await page.locator('.files-edge').dblclick();
+        assert.equal(await width(), before_);
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+    test('the timeline is only there when there is a history', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('box.step', stepBox([10, 20, 30])));
+        await drawn(page);
+        assert.equal(await page.locator('.cad-timeline').isVisible(), false);
+        const [stage, height] = [await page.locator('.cad-stage').boundingBox(), await page.evaluate(() => innerHeight)];
+        assert.ok(Math.abs(stage.y + stage.height - height) < 1.5, 'the model does not reach the bottom');
+        await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+        await page.locator('.cad-step').first().waitFor();
+        assert.equal(await page.locator('.cad-timeline').isVisible(), true);
+        await page.context().close();
+    });
     test('the history note floats in the corner and moves nothing', async () => {
         for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
             const page = await visit(home, { viewport });

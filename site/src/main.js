@@ -1,5 +1,6 @@
 import './style.css';
 import { createUnc } from '@arcaege/unc';
+import { resizable } from './file-list.js';
 import { canPreview, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
@@ -91,7 +92,7 @@ async function show(files, signal) {
     start.hidden = true;
     view.hidden = false;
     // Already the whole page, so no full-page button.
-    const options = { fullPage: false, starting: 'Opening…' };
+    const options = { fullPage: false, starting: 'Opening…', hideEmptyTimeline: true };
     const one = entries.length === 1 ? entries[0] : null;
     view.classList.toggle('is-one', Boolean(one));
     if (one) {
@@ -100,6 +101,7 @@ async function show(files, signal) {
         return;
     }
     const list = mountFiles(view, found, options);
+    resizable(view.querySelector('.cad-files'));
     shown = list;
     // Everything dropped together shares a folder or an archive's name.
     const top = entries[0].path.split('/')[0];

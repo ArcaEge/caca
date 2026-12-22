@@ -5,6 +5,7 @@
   "workspaces": ["viewer", "site"],
   "scripts": {
     "dev": "npm run dev -w site",
+    "latest": "npm install --no-save --no-audit --no-fund --ignore-scripts -w site @arcaege/unc@latest",
     "build": "npm run build -w site",
     "start": "node server/server.js",
     "test": "node --test test/*.test.js",

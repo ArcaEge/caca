@@ -5,6 +5,10 @@ COPY package.json package-lock.json ./
 COPY viewer/package.json viewer/
 COPY site/package.json site/
 RUN npm ci --no-audit --no-fund --ignore-scripts
+# The newest unc, whatever the lock file has. Asking npm which that is here has a
+# build that would reuse this step run it again after a release.
+ADD https://registry.npmjs.org/@arcaege/unc/latest /tmp/unc.json
+RUN npm run latest
 COPY viewer viewer
 COPY site site
 RUN npm run build

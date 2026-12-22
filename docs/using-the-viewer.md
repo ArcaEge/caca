@@ -22,6 +22,7 @@ viewer.destroy();
 | `app` | what to say about the program it comes from. `kindOf(name).app` picks one by file name; `programs.js` lists what one holds, so you can write your own |
 | `icons` | your own icons, see [theming.md](theming.md) |
 | `fullPage` | `false` leaves out the full-page button, for a viewer that is the page already. Its keys then work wherever the pointer is |
+| `hideEmptyTimeline` | `true` leaves out the bar along the bottom when a design has no history, instead of saying so there |
 | `starting` | the first thing it says, "Downloading…" unless you change it |
 | `onSummary(text)` | told what the design holds ("3 bodies · 12 timeline steps"), for a line of your own |
 
