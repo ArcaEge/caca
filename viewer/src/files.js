@@ -265,7 +265,14 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
     status.textContent = !entries.length ? 'The archive is empty.' : count ? '' : 'Nothing in here this preview can show.';
     status.hidden = !status.textContent;
     // The assembly, or the one model, that the files are for.
-    if (suggested && !suggested.encrypted && howShown(suggested)) show(suggested);
+    if (suggested && !suggested.encrypted && howShown(suggested)) {
+        show(suggested);
+        // In a long list, down to its row. (Only the list: scrollIntoView would
+        // move the page it is on too.)
+        const row = rows.get(suggested).getBoundingClientRect();
+        const space = pane.getBoundingClientRect();
+        if (row.bottom > space.bottom) pane.scrollTop += row.top - space.top - space.height / 3;
+    }
 
     const total = entries.reduce((sum, entry) => sum + entry.size, 0);
     return {

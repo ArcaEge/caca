@@ -398,6 +398,18 @@ describe('opening repos', () => {
         await page.context().close();
     });
 
+    test('the design that opens by itself is in view in a long list', async () => {
+        const page = await visit();
+        await onGitHub(page, { ...Object.fromEntries(Array.from({ length: 80 }, (_, k) => [`docs/${k}.txt`, words('.')])), 'parts/of/it/box.step': FILES['cad/box.step'] });
+        await paste(page, 'https://github.com/o/r');
+        const row = page.locator('.cad-files-row.is-selected');
+        await row.waitFor();
+        const { y, height } = await row.boundingBox();
+        assert.ok(y > 0 && y + height < 800, `the row is at ${y}`);
+        assert.equal(await page.evaluate(() => scrollY), 0);
+        await page.context().close();
+    });
+
     test('a very big repo', async () => {
         const page = await visit();
         const many = Object.fromEntries(Array.from({ length: 9000 }, (_, k) => [`parts/${k % 30}/bin ${k % 7}/part ${k}.stl`, stlBox([1, 2, 3])]));
