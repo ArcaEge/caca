@@ -88,7 +88,6 @@ a { color: inherit; text-underline-offset: 3px; }
     line-height: 1.02;
     text-wrap: balance;
 }
-.drop-note { margin: 10px 0 0; color: var(--ink-2); font-size: 19px; }
 
 /* The part that isn't there yet, in phantom lines. It is drawn solid while a
    file is held over the page. */
@@ -169,7 +168,6 @@ a { color: inherit; text-underline-offset: 3px; }
     .bar { gap: 10px; padding: 6px 10px; }
     .bar-summary { display: none; }
 }
-@media (max-width: 860px), (max-height: 620px) { .drop-note { font-size: 17px; } }
 @media (max-height: 720px) and (min-width: 861px) { .phantom { width: 260px; margin-bottom: 12px; } }
 
 /* ---------- the viewer, filling the page ---------- */
