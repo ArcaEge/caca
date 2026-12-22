@@ -26,7 +26,7 @@ npm run test:browser    # needs `npx playwright install chromium` and a build
 - **What `viewer/src/index.js` exports is used by atlantis**, which takes the newest version at each build. Don't change or remove an option without a new major version.
 - **Icons and markup are fixed text.** Anything from a file goes in with `textContent`.
 - **The proxy fetches what strangers ask for.** Read `docs/proxy.md` before touching it, and keep a test for every case it refuses.
-- Never add real CAD files, or anything from one, to the repo. Tests make their own.
+- Never add real CAD files, or anything from one, to the repo. Tests make their own. The bracket in the README's pictures is made up too, by `test/pictures/bracket.py`.
 - Update the page in `docs/` that describes what you changed, in the same commit.
 
 ## Style

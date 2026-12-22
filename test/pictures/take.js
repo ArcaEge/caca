@@ -1,0 +1,83 @@
+import { mkdir, readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { createServer } from '../../server/server.js';
+
+// Takes the README's pictures of the built site, into docs/images/. The design
+// in them is bracket.FCStd, made up by bracket.py.
+
+const OUT = 'docs/images';
+await mkdir(OUT, { recursive: true });
+const server = await createServer({});
+await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+const home = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const bracket = { name: 'bracket.FCStd', mimeType: 'application/octet-stream', buffer: await readFile(new URL('./bracket.FCStd', import.meta.url)) };
+
+async function visit(colorScheme) {
+    const context = await browser.newContext({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1.5, colorScheme });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => { console.error(error); process.exitCode = 1; });
+    await page.goto(home);
+    await page.evaluate(() => document.fonts.ready);
+    return page;
+}
+async function open(page) {
+    await page.setInputFiles('#files', bracket);
+    await page.locator('.cad-stage > canvas').waitFor({ timeout: 90_000 });
+    await page.waitForTimeout(2000);
+}
+async function picture(page, name) {
+    await page.mouse.move(2, 745);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${OUT}/${name}.png` });
+}
+// The viewer's keys work while the pointer is over it.
+async function press(page, key) {
+    await page.mouse.move(600, 300);
+    await page.keyboard.press(key);
+    await page.waitForTimeout(500);
+}
+
+for (const theme of ['light', 'dark']) {
+    const page = await visit(theme);
+    await picture(page, `start-${theme}`);
+    await open(page);
+    await picture(page, `viewer-${theme}`);
+    await page.context().close();
+}
+
+{
+    const page = await visit('light');
+    await open(page);
+    await press(page, 's');
+    await page.locator('[data-cad-section-panel] button', { hasText: /^X$/ }).click();
+    await picture(page, 'section');
+    await page.context().close();
+}
+{
+    const page = await visit('light');
+    await open(page);
+    await press(page, 'e');
+    await picture(page, 'exploded');
+    await page.context().close();
+}
+{
+    // Back to before the motor and the fillets, with a step's panel open.
+    const page = await visit('light');
+    await open(page);
+    for (let k = 0; k < 15; k++) await page.locator('.cad-play-button').nth(1).click();
+    await page.waitForTimeout(4000);
+    await page.locator('.cad-step').nth(5).click();
+    await picture(page, 'timeline');
+    await page.context().close();
+}
+{
+    const page = await visit('light');
+    await open(page);
+    await page.mouse.click(640, 420);
+    await picture(page, 'measure');
+    await page.context().close();
+}
+await browser.close();
+server.closeAllConnections();
+server.close();

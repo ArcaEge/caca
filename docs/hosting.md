@@ -29,9 +29,14 @@ The container needs to reach the internet for the proxy. If your network lets it
 
 ## As static files
 
+Every [release](https://github.com/ArcaEge/caca/releases) has the built site as `caca-site.zip`. Unpack it on any static host, in any folder. For the newest `main`, take `caca-site` from its [Build run](https://github.com/ArcaEge/caca/actions/workflows/build.yml), or build it yourself, into `site/dist`:
+
 ```sh
 npm install
 npm run build
 ```
+Nothing else is needed: no special headers, no rewrites. Links from sites that keep other pages out can't be opened there, and the page says to download the file instead.
 
-`site/dist` works on any static host, in any folder. Nothing else is needed: no special headers, no rewrites. Links from sites that keep other pages out can't be opened there, and the page says to download the file instead.
+### GitHub Pages
+
+In the repo's settings, under Pages, set the source to GitHub Actions. From then on every push to `main` puts the site there. Until then that step is skipped.

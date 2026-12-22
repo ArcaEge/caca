@@ -1,5 +1,5 @@
-# Tests every push. On main and on version tags, publishes the Docker image;
-# on version tags (v0.1.1), the viewer to npm as well.
+# Tests every push. On main and on version tags, publishes the Docker image and
+# the static site; on version tags (v0.1.1), the viewer to npm as well.
 name: Build
 
 on:
@@ -80,6 +80,56 @@ jobs:
           tags: ${{ steps.about.outputs.tags }}
           labels: ${{ steps.about.outputs.labels }}
           cache-from: type=gha
+
+  # The site as plain files: caca-site.zip on every run and on every release,
+  # and GitHub Pages once that is turned on (docs/hosting.md).
+  static:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caca-site
+          path: site/dist
+          if-no-files-found: error
+      - name: Add it to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd site/dist && zip -qr "$RUNNER_TEMP/caca-site.zip" .)
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --generate-notes
+          gh release upload "$TAG" "$RUNNER_TEMP/caca-site.zip" --clobber
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+        with:
+          path: site/dist
+
+  pages:
+    if: github.ref == 'refs/heads/main' && github.event.repository.has_pages
+    needs: static
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployed.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployed
 
   npm:
     if: startsWith(github.ref, 'refs/tags/v')

@@ -1,0 +1,35 @@
+# Retakes the README's pictures when what takes them changes, or from the
+# Actions tab (Run workflow) after a change to the look, and commits them.
+name: Pictures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['test/pictures/**', '.github/workflows/pictures.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run pictures
+      - name: Commit them
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/images
+          git diff --cached --quiet && exit 0
+          git commit -m 'Retake the pictures'
+          git pull --rebase
+          git push
