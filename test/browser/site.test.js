@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { mkdir } from 'node:fs/promises';
+import { after, before, describe, test } from 'node:test';
+import { chromium } from 'playwright';
+import { createProxy } from '../../server/proxy.js';
+import { createServer } from '../../server/server.js';
+import { dxfCircle, glbBox, mtl, objBox, stepBox, stlBox, threemfBox, zipOf } from '../files.js';
+
+// The built site in a real browser, served as it is on a server. Pictures of
+// what it showed go in test-results/.
+
+const PICTURES = 'test-results';
+const listen = (server) => new Promise((resolve) => { server.listen(0, '127.0.0.1', () => resolve(server.address().port)); });
+const file = (name, bytes) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+
+let browser;
+let server;
+let home;
+// A site that lets other pages in, one that doesn't, and what was asked of it.
+let files;
+let filesPort;
+before(async () => {
+    await mkdir(PICTURES, { recursive: true });
+    files = http.createServer((request, response) => {
+        const { pathname } = new URL(request.url, 'http://x');
+        const headers = pathname.startsWith('/open/') ? { 'Access-Control-Allow-Origin': '*' } : {};
+        if (pathname.endsWith('.stl')) response.writeHead(200, { ...headers, 'Content-Length': stlBox([10, 20, 30]).length }).end(stlBox([10, 20, 30]));
+        else if (pathname.endsWith('/page')) response.writeHead(200, { ...headers, 'Content-Type': 'text/html' }).end('<p>hello');
+        else response.writeHead(404, headers).end();
+    });
+    filesPort = await listen(files);
+    server = await createServer({ proxy: createProxy({ isPublic: (address) => address === '127.0.0.1', ports: [String(filesPort)] }) });
+    home = `http://127.0.0.1:${await listen(server)}/`;
+    browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+});
+after(async () => {
+    await browser?.close();
+    for (const one of [server, files]) { one?.closeAllConnections(); one?.close(); }
+});
+
+// A page that remembers what it asked for and what went wrong.
+async function visit(address = home, options = {}) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+    const page = await context.newPage();
+    page.asked = [];
+    page.wrong = [];
+    page.on('request', (request) => { if (/^https?:/.test(request.url())) page.asked.push(request.url()); });
+    page.on('pageerror', (error) => page.wrong.push(String(error)));
+    page.on('console', (message) => { if (message.type() === 'error') page.wrong.push(message.text()); });
+    await page.goto(address);
+    return page;
+}
+const drawn = (page) => page.locator('.cad-stage > canvas').waitFor({ timeout: 60_000 });
+const picture = (page, name) => page.screenshot({ path: `${PICTURES}/${name}.png` });
+const summary = (page) => page.locator('#summary').textContent();
+
+describe('opening files', () => {
+    for (const [name, bytes, says] of [
+        ['box.stl', stlBox([10, 20, 30]), /1 body/],
+        ['box.step', stepBox([10, 20, 30]), /1 body/],
+        ['box.3mf', threemfBox([10, 20, 30]), /1 body/],
+        ['box.glb', glbBox([0.01, 0.02, 0.03]), /1 body/],
+        ['circle.dxf', dxfCircle(5), /./],
+    ]) {
+        test(`${name} opens, and nothing leaves the computer`, async () => {
+            const page = await visit();
+            await page.setInputFiles('#files', file(name, bytes));
+            await drawn(page);
+            assert.match(await summary(page), says);
+            assert.equal(await page.locator('#file').textContent(), name);
+            assert.deepEqual(page.asked.filter((url) => !url.startsWith(home)), []);
+            assert.deepEqual(page.asked.filter((url) => url.includes('/proxy')), []);
+            assert.deepEqual(page.wrong, []);
+            await picture(page, name.replace('.', '-'));
+            await page.context().close();
+        });
+    }
+
+    test('several files: an OBJ finds its colours', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', [file('box.obj', objBox([10, 20, 30], 'paint.mtl')), file('paint.mtl', mtl()), file('notes.txt', new TextEncoder().encode('one\ntwo'))]);
+        await drawn(page);
+        assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'box.obj');
+        await picture(page, 'several-files');
+        await page.getByRole('button', { name: /notes\.txt/ }).first().click();
+        assert.equal(await page.locator('.cad-file-text').textContent(), 'one\ntwo');
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+
+    test('a zip shows its files and the model it is for', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('project.zip', zipOf({ 'cad/box.step': stepBox([10, 20, 30]), 'print/box.stl': stlBox([10, 20, 30]), 'readme.md': new TextEncoder().encode('# hi') })));
+        await drawn(page);
+        assert.equal(await page.locator('#file').textContent(), 'project.zip');
+        assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'box.step');
+        await picture(page, 'zip');
+        await page.context().close();
+    });
+
+    test('a dropped file opens', async () => {
+        const page = await visit();
+        const data = await page.evaluateHandle((bytes) => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([new Uint8Array(bytes)], 'dropped.stl'));
+            return transfer;
+        }, [...stlBox([5, 5, 5])]);
+        await page.dispatchEvent('body', 'dragenter', { dataTransfer: data });
+        await picture(page, 'dragging');
+        await page.dispatchEvent('body', 'drop', { dataTransfer: data });
+        await drawn(page);
+        assert.equal(await page.locator('#file').textContent(), 'dropped.stl');
+        assert.equal(await page.locator('#over').isVisible(), false);
+        await page.context().close();
+    });
+
+    test('a file it can\'t show, and a damaged one, say so', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('song.mp3', [1, 2, 3]));
+        await page.getByText("caca can't preview song.mp3.").waitFor();
+        await picture(page, 'cannot-preview');
+        await page.setInputFiles('#files', file('broken.stl', new TextEncoder().encode('nothing like a mesh')));
+        await page.locator('.cad-status', { hasText: "Couldn't preview this file" }).waitFor();
+        await page.context().close();
+    });
+});
+
+describe('opening links', () => {
+    const paste = async (page, link) => { await page.fill('#link', link); await page.getByRole('button', { name: 'Open', exact: true }).click(); };
+
+    test('a site that lets pages in is asked directly', async () => {
+        const page = await visit();
+        await paste(page, `http://127.0.0.1:${filesPort}/open/box.stl`);
+        await drawn(page);
+        assert.deepEqual(page.asked.filter((url) => url.includes('/proxy')), []);
+        assert.match(page.url(), /#url=http/);
+        await page.goBack();
+        await page.locator('#start').waitFor();
+        await page.context().close();
+    });
+    test("a site that doesn't goes through the proxy", async () => {
+        const page = await visit(`${home}#url=${encodeURIComponent(`http://127.0.0.1:${filesPort}/closed/box.stl`)}`);
+        await drawn(page);
+        assert.equal(page.asked.filter((url) => url.includes('/proxy?url=')).length, 1);
+        assert.equal(await page.locator('#file').textContent(), 'box.stl');
+        await page.context().close();
+    });
+    test('with no proxy it says what to do', async () => {
+        const plain = await createServer({ proxy: null });
+        const page = await visit(`http://127.0.0.1:${await listen(plain)}/`);
+        await paste(page, `http://127.0.0.1:${filesPort}/closed/box.stl`);
+        await page.getByText("This site doesn't let other pages download its files. Download it, then drop it here.").waitFor();
+        assert.equal(await page.locator('#status-link').getAttribute('href'), `http://127.0.0.1:${filesPort}/closed/box.stl`);
+        await picture(page, 'link-blocked');
+        await page.context().close();
+        plain.closeAllConnections();
+        plain.close();
+    });
+    test('a missing file, a page and an Onshape document', async () => {
+        const page = await visit();
+        await paste(page, `http://127.0.0.1:${filesPort}/open/none.step`);
+        await page.getByText("There's no file at that link.").waitFor();
+        await paste(page, `http://127.0.0.1:${filesPort}/closed/page`);
+        await page.getByText('That link opens a web page, not a file.').waitFor();
+        await paste(page, 'https://cad.onshape.com/documents/abc');
+        await page.getByText('Export it as STEP and drop that in.').waitFor();
+        await page.context().close();
+    });
+});
+
+describe('the look', () => {
+    test('start page, light, dark and on a phone', async () => {
+        for (const [name, options] of [['start-light', {}], ['start-dark', { colorScheme: 'dark' }], ['start-phone', { viewport: { width: 390, height: 844 } }]]) {
+            const page = await visit(home, options);
+            await page.evaluate(() => document.fonts.ready);
+            await picture(page, name);
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+            assert.equal(wide, false, `${name} scrolls sideways`);
+            await page.context().close();
+        }
+    });
+    test('the 3D view follows the theme while it is open', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('box.stl', stlBox([10, 20, 30])));
+        await drawn(page);
+        await picture(page, 'viewer-light');
+        const before_ = await page.locator('.cad-cube canvas').evaluate((canvas) => canvas.toDataURL());
+        await page.selectOption('#theme', 'dark');
+        await page.waitForTimeout(300);
+        await picture(page, 'viewer-dark');
+        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cad-tools .cad-tool')).color), 'rgb(230, 240, 235)');
+        await page.reload();
+        assert.equal(await page.locator('#theme').inputValue(), 'dark');
+        assert.ok(before_.length > 100);
+        await page.context().close();
+    });
+    test('the viewer on a phone', async () => {
+        const page = await visit(home, { viewport: { width: 390, height: 844 } });
+        await page.setInputFiles('#files', file('box.stl', stlBox([10, 20, 30])));
+        await drawn(page);
+        await picture(page, 'viewer-phone');
+        await page.context().close();
+    });
+});
+
+describe('the viewer', () => {
+    test('measuring, properties, section, overhang and exploded view', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('box.step', stepBox([10, 20, 30])));
+        await drawn(page);
+        const stage = await page.locator('.cad-stage > canvas').boundingBox();
+        await page.mouse.click(stage.x + stage.width / 2, stage.y + stage.height / 2);
+        await page.locator('[data-cad-measure-panel]').waitFor();
+        await picture(page, 'measuring');
+        await page.locator('.cad-info').first().click();
+        const properties = page.locator('[data-cad-dialog]');
+        await properties.waitFor();
+        assert.match(await properties.textContent(), /6,000\.00 mm³/);
+        assert.match(await properties.textContent(), /10\.0 × 20\.0 × 30\.0 mm/);
+        await page.keyboard.press('s');
+        await page.locator('[data-cad-section-panel]').waitFor();
+        await page.keyboard.press('o');
+        await page.locator('[data-cad-overhang-panel]').waitFor();
+        await picture(page, 'section-overhang');
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+});

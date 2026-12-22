@@ -1,0 +1,12 @@
+services:
+  caca:
+    image: ghcr.io/arcaege/caca:latest
+    ports: ["8080:8080"]
+    restart: unless-stopped
+    # Nothing is written to disk, and nothing needs extra rights.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # How many reverse proxies stand in front (docs/hosting.md).
+      TRUST_PROXY: "0"

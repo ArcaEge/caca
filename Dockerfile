@@ -1,0 +1,22 @@
+# The site and its link proxy in one image. See docs/hosting.md.
+FROM node:22-alpine AS build
+WORKDIR /caca
+COPY package.json package-lock.json ./
+COPY viewer/package.json viewer/
+COPY site/package.json site/
+RUN npm ci --no-audit --no-fund --ignore-scripts
+COPY viewer viewer
+COPY site site
+RUN npm run build
+
+# The server uses nothing but Node itself, so nothing is installed here.
+FROM node:22-alpine
+WORKDIR /caca
+ENV NODE_ENV=production PORT=8080
+COPY LICENSE package.json ./
+COPY server server
+COPY --from=build /caca/site/dist site/dist
+USER node
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO /dev/null "http://127.0.0.1:$PORT/health" || exit 1
+CMD ["node", "server/server.js"]
