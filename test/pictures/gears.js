@@ -49,8 +49,8 @@ export function gears() {
     const chunks = [];
     let bytes = 0;
     PARTS.forEach(([name, colour, points], k) => {
-        // GLB is in metres with Y up.
-        const data = Float32Array.from(points.flatMap(([x, y, z]) => [x / 1000, z / 1000, -y / 1000]));
+        // GLB is in metres with Y up. The plate lies on the ground.
+        const data = Float32Array.from(points.flatMap(([x, y, z]) => [x / 1000, (z + 8) / 1000, -y / 1000]));
         const ends = (pick) => [0, 1, 2].map((axis) => data.filter((_, i) => i % 3 === axis).reduce((a, b) => pick(a, b)));
         json.nodes.push({ mesh: k, name });
         json.meshes.push({ name, primitives: [{ attributes: { POSITION: k }, material: k }] });

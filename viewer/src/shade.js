@@ -28,23 +28,28 @@ uniform vec2 texel;
 uniform vec2 scale;
 uniform float reach;
 uniform bool flatView;
+// The middle of the depth's own pixel. This is drawn at half its size, where a
+// point falls between two of them, and a depth paired with the wrong place
+// leaves streaks.
+vec2 middle(vec2 uv) { return (floor(uv / texel - 0.25) + 0.5) * texel; }
 vec3 near(vec2 uv) { return place(uv, texture2D(depth, uv).r); }
-vec3 slope(vec3 here, vec2 by) {
-    vec3 a = near(at + by) - here;
-    vec3 b = here - near(at - by);
+vec3 slope(vec2 from, vec3 here, vec2 by) {
+    vec3 a = near(from + by) - here;
+    vec3 b = here - near(from - by);
     return abs(a.z) < abs(b.z) ? a : b;
 }
 void main() {
-    float d = texture2D(depth, at).r;
+    vec2 from = middle(at);
+    float d = texture2D(depth, from).r;
     if (d >= 1.0) { gl_FragColor = vec4(1.0); return; }
-    vec3 here = place(at, d);
-    vec3 normal = normalize(cross(slope(here, vec2(texel.x, 0.0)), slope(here, vec2(0.0, texel.y))));
+    vec3 here = place(from, d);
+    vec3 normal = normalize(cross(slope(from, here, vec2(texel.x, 0.0)), slope(from, here, vec2(0.0, texel.y))));
     vec2 around = scale * reach / (flatView ? 1.0 : -here.z);
     float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     float sum = 0.0;
     for (int k = 0; k < 20; k++) {
         float angle = turn + float(k) * 2.39996;
-        vec2 uv = at + vec2(cos(angle), sin(angle)) * sqrt((float(k) + 0.5) / 20.0) * around;
+        vec2 uv = middle(from + vec2(cos(angle), sin(angle)) * sqrt((float(k) + 0.5) / 20.0) * around);
         if (uv != clamp(uv, 0.0, 1.0)) continue;
         float other = texture2D(depth, uv).r;
         if (other >= 1.0) continue;
