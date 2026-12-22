@@ -1176,7 +1176,9 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             placeGrid(box);
             const sphere = box.getBoundingSphere(new THREE.Sphere());
             const radius = sphere.radius || 1;
-            const distance = (radius / Math.sin(halfFov)) * 0.95;
+            // A stage taller than it is wide (a phone) is fitted by its width.
+            const narrow = Math.atan(Math.tan(halfFov) * Math.min(1, stage.clientWidth / stage.clientHeight || 1));
+            const distance = (radius / Math.sin(narrow)) * 0.95;
             for (const each of [perspective, orthographic]) {
                 each.near = distance / 1000;
                 each.far = distance * 20;
@@ -2359,8 +2361,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
             else if (key === 'i' && (selected || isolated)) setIsolate(!isolated);
             else if (key === 'e') setExplode(!explode.on);
             else return;
-            // Taken before the review page's own keys (S skips, E ends the
-            // session), as F is.
+            // Taken before any keys of the page around the viewer, as F is.
             event.preventDefault();
             event.stopPropagation();
         }, { capture: true, signal: stop.signal });
