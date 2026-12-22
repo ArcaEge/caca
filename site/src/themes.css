@@ -24,6 +24,11 @@
     --grid-major: #9db0a7;
     --cube: #f6f9f7;
     --cube-rim: #d3ded8;
+    --code-note: #5f7268;
+    --code-word: #a3271a;
+    --code-text: #2f6b2c;
+    --code-value: #8a4b00;
+    --code-name: #1f5c8a;
 }
 
 :root[data-theme="dark"] {
@@ -47,6 +52,11 @@
     --grid-major: #4b5863;
     --cube: #d9dfe4;
     --cube-rim: #b7c0c8;
+    --code-note: #93a3b0;
+    --code-word: #ff9a87;
+    --code-text: #a5d49a;
+    --code-value: #ecc07c;
+    --code-name: #8fc6f2;
 }
 
 /* No choice made: the system's. The same values as the dark theme above. */
@@ -72,6 +82,11 @@
         --grid-major: #4b5863;
         --cube: #d9dfe4;
         --cube-rim: #b7c0c8;
+        --code-note: #93a3b0;
+        --code-word: #ff9a87;
+        --code-text: #a5d49a;
+        --code-value: #ecc07c;
+        --code-name: #8fc6f2;
     }
 }
 

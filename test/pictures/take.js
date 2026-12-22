@@ -16,6 +16,29 @@ const home = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const bracket = { name: 'bracket.FCStd', mimeType: 'application/octet-stream', buffer: await readFile(new URL('./bracket.FCStd', import.meta.url)) };
 
+const SKETCH = '// Turns the motor back and forth.\n#include <Servo.h>\n\nServo motor;\n\nvoid setup() {\n  motor.attach(9);\n}\n\nvoid loop() {\n  motor.write(180);\n  delay(1000);\n  motor.write(0);\n  delay(1000);\n}\n';
+const README = `# Motor mount
+
+Holds a small motor over a **60 mm** base plate. Print the plate flat, with no supports.
+
+| Part | Count | Material |
+| --- | ---: | --- |
+| Base plate | 1 | PETG |
+| Spacer | 4 | PLA |
+
+## Try it
+
+- [x] Print the parts
+- [ ] Screw the motor on
+
+\`\`\`cpp
+void loop() {
+  motor.write(180);  // half a turn
+  delay(1000);
+}
+\`\`\`
+`;
+
 async function visit(colorScheme) {
     const context = await browser.newContext({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1.5, colorScheme });
     const page = await context.newPage();
@@ -91,9 +114,12 @@ for (const theme of ['light', 'dark']) {
     await open(page, { name: 'motor-mount.zip', mimeType: 'application/zip', buffer: Buffer.from(zipOf({
         'motor mount/bracket.FCStd': new Uint8Array(bracket.buffer), 'motor mount/drive gears.glb': gears(), 'motor mount/base plate.step': stepBox([60, 40, 6]),
         'print/base plate, printed flat.stl': stlBox([60, 40, 6]), 'print/spacer.stl': stlBox([8, 8, 12]), 'print/spacer for long screws.stl': stlBox([8, 8, 24]),
-        'print/cover.obj': objBox([60, 40, 2]), 'readme.md': new TextEncoder().encode('# Motor mount'),
+        'print/cover.obj': objBox([60, 40, 2]), 'readme.md': new TextEncoder().encode(README), 'firmware/spin.ino': new TextEncoder().encode(SKETCH),
     })) });
     await picture(page, 'zip');
+    await page.locator('.cad-files').getByText('readme.md').click();
+    await page.locator('.markdown').waitFor();
+    await picture(page, 'markdown');
     await page.context().close();
 }
 {

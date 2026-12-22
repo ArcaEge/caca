@@ -107,6 +107,64 @@ describe('opening files', () => {
         await page.context().close();
     });
 
+    test('Markdown is laid out, with nothing in it that runs or calls out', async () => {
+        const page = await visit();
+        const away = `http://127.0.0.1:${filesPort}/open/seen.png`;
+        const readme = [
+            '# Lamp', '', 'Print **two**. See [the wiring](#the-wiring), [the site](https://example.com/a) or [this](javascript:window.ran=1).', '',
+            '| Part | Count |', '| --- | ---: |', '| Arm | 2 |', '', '- [x] Print', '- [ ] Wire', '', '```python', 'def turn(angle):', '    return angle * 2  # degrees', '```', '',
+            '![The arm](pictures/my%20arm.svg) ![Seen](' + away + ')', '',
+            `<script>window.ran = 1</script><img src="x" onerror="window.ran = 1"><img src="${away}?raw"><iframe src="${away}?frame"></iframe>`, '',
+            '<style>body { display: none }</style><form action="/x"><input name="password"><button>Sign in</button></form>', '',
+            '<div style="position: fixed; inset: 0" id="view" class="start" onclick="window.ran = 1">plain</div>', '', '## The wiring', '', 'Red to red.',
+        ].join('\n');
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><script>window.ran = 1</script><rect width="40" height="20"/></svg>';
+        const bytes = (text) => new TextEncoder().encode(text);
+        await page.setInputFiles('#files', file('lamp.zip', zipOf({ 'lamp/box.stl': stlBox([10, 20, 30]), 'lamp/README.md': bytes(readme), 'lamp/pictures/my arm.svg': bytes(svg) })));
+        await page.locator('.cad-files').getByText('README.md').click();
+        const shown = page.locator('.markdown');
+        await shown.waitFor();
+        assert.equal(await shown.locator('h1').textContent(), 'Lamp');
+        assert.equal(await shown.locator('td').count(), 2);
+        assert.equal(await shown.locator('input[type="checkbox"]:disabled').count(), 2);
+        assert.equal(await shown.locator('input').count(), 2);
+        assert.equal(await shown.locator('pre .hljs-keyword').first().textContent(), 'def');
+        assert.equal(await shown.locator('script, iframe, style, form, button, [id], [style], [onclick], [onerror]').count(), 0);
+        assert.equal(await shown.locator('a[href^="javascript"]').count(), 0);
+        assert.equal(await shown.getByText('the site').getAttribute('rel'), 'noopener noreferrer');
+        // The picture in the zip shows. The one from elsewhere is only a link.
+        await page.waitForFunction(() => document.querySelector('.markdown img[alt="The arm"]')?.naturalWidth === 40);
+        assert.equal(await shown.locator('a.markdown-picture').first().getAttribute('href'), away);
+        await shown.getByText('the wiring', { exact: true }).click();
+        assert.equal(page.url(), home);
+        assert.deepEqual(page.asked.filter((url) => !url.startsWith(home)), []);
+        assert.equal(await page.evaluate(() => window.ran), undefined);
+        assert.deepEqual(page.wrong, []);
+        await picture(page, 'markdown');
+        await page.context().close();
+    });
+
+    test('code is in colours, and plain text stays plain', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('case.scad', '// <img src=x onerror=1>\nfor (i = [0:3]) cube(10);\n'));
+        await page.locator('.code .hljs-keyword').first().waitFor();
+        assert.equal(await page.locator('.code').textContent(), '// <img src=x onerror=1>\nfor (i = [0:3]) cube(10);\n');
+        assert.equal(await page.locator('.code img').count(), 0);
+        const colour = () => page.locator('.code .hljs-keyword').first().evaluate((element) => getComputedStyle(element).color);
+        const before = await colour();
+        await page.emulateMedia({ colorScheme: 'dark' });
+        assert.notEqual(await colour(), before);
+        await picture(page, 'code');
+        await page.context().close();
+
+        const other = await visit();
+        await other.setInputFiles('#files', file('notes.txt', '# not a heading\n'));
+        await other.locator('.cad-file-text').waitFor();
+        assert.equal(await other.locator('.cad-file-text').textContent(), '# not a heading\n');
+        assert.equal(await other.locator('.markdown, .code').count(), 0);
+        await other.context().close();
+    });
+
     test('a dropped file opens', async () => {
         const page = await visit();
         const data = await page.evaluateHandle((bytes) => {

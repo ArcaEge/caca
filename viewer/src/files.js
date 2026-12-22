@@ -18,7 +18,8 @@ export function sizeText(bytes) {
 
 // Previews one entry in `host`: a design in the viewer, a text file as text
 // and a picture as a picture, under a line with its name and a download
-// button. `options` go to the viewer. Returns { destroy() }, or null when
+// button. `options` go to the viewer, but for `renderText(entry, text)`, which
+// gives an element to show a text file in, or null to show it as it is. Returns { destroy() }, or null when
 // this kind of file has no preview.
 export function previewEntry(host, entry, options = {}) {
     const kind = kindOf(entry.name);
@@ -57,12 +58,16 @@ export function previewEntry(host, entry, options = {}) {
     if (kind.text) {
         const body = el('pre', 'cad-file-text');
         box.append(body);
-        entry.bytes().then((bytes) => {
+        entry.bytes().then(async (bytes) => {
             if (gone) return;
             const cut = bytes.length > TEXT_LIMIT;
             body.textContent = new TextDecoder().decode(cut ? bytes.subarray(0, TEXT_LIMIT) : bytes);
             const lines = body.textContent.split('\n').length;
             say(cut ? `the first ${sizeText(TEXT_LIMIT)} of ${sizeText(bytes.length)}` : `${lines} line${lines === 1 ? '' : 's'}`);
+            // The page's own way to show it, if it has one for this file. It
+            // is there as it is until then, and if that goes wrong.
+            const shown = cut ? null : await Promise.resolve(options.renderText?.(entry, body.textContent)).catch(() => null);
+            if (shown && !gone) body.replaceWith(shown);
         }).catch(failed);
         return handle;
     }

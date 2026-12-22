@@ -25,6 +25,7 @@ It has no build step. A page can serve `viewer/src` as it is with an import map,
 ## The site
 
 - `main.js`: the start page, and one opening at a time
+- `text.js`, `markdown.js`, `highlight.js`: Markdown laid out and code in colours. Loaded when such a file is opened. Markdown is sanitised, as it can hold any HTML
 - `file-list.js`: the draggable edge of the list of files
 - `files-plugin.js`: files from a picker or a drop as a unc plugin, so that together they behave like a zip's
 - `links.js`: a share link as the address its file downloads from

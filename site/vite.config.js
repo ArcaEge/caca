@@ -30,7 +30,7 @@ export default defineConfig({
     // Relative addresses, so the built site works in any folder.
     base: './',
     plugins: [openCascade],
-    build: { outDir: resolve(root, 'dist'), emptyOutDir: true, chunkSizeWarningLimit: 1200 },
+    build: { outDir: resolve(root, 'dist'), emptyOutDir: true, chunkSizeWarningLimit: 1200, license: { fileName: 'licences.txt' } },
     worker: { format: 'es' },
     // unc finds its workers and WebAssembly beside its own files, which
     // bundling it for development would move.

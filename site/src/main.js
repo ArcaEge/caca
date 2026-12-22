@@ -1,6 +1,7 @@
 import './style.css';
 import { createUnc } from '@arcaege/unc';
 import { resizable } from './file-list.js';
+import { renderText } from './text.js';
 import { canPreview, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
@@ -92,7 +93,7 @@ async function show(files, signal) {
     start.hidden = true;
     view.hidden = false;
     // Already the whole page, so no full-page button.
-    const options = { fullPage: false, starting: 'Opening…', hideEmptyTimeline: true };
+    const options = { fullPage: false, starting: 'Opening…', hideEmptyTimeline: true, renderText: (entry, text) => renderText(entry, text, entries) };
     const one = entries.length === 1 ? entries[0] : null;
     view.classList.toggle('is-one', Boolean(one));
     if (one) {

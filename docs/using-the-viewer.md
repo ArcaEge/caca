@@ -48,7 +48,7 @@ const list = mountFiles(element, await unc.open('project.zip'), options);
 line.textContent = list.summary;
 ```
 
-It takes any of unc's collections and passes `options` to the viewer. `previewEntry(element, entry, options)` shows one entry by itself: a design, text or a picture.
+It takes any of unc's collections and passes `options` to the viewer. `previewEntry(element, entry, options)` shows one entry by itself: a design, text or a picture. Text is shown as it is. To show some of it another way, pass `renderText(entry, text)`, which gives an element to put in its place, or null. caca's own site lays out Markdown and colours code this way, in `site/src/text.js`.
 
 `canPreview(entry)` and `kindOf(name)` say whether there is anything to show.
 
