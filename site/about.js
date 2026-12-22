@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 
 const REPO = 'ArcaEge/caca';
 // Accounts that GitHub counts as people but that are programs.
-const PROGRAMS = new Set(['claude', 'copilot', 'codex', 'cursoragent', 'devin-ai-integration', 'google-labs-jules', 'web-flow']);
+const PROGRAMS = new Set(['ampagent', 'claude', 'copilot', 'codex', 'cursoragent', 'devin-ai-integration', 'google-labs-jules', 'web-flow']);
 
 // The people among GitHub's contributors, the one with the most commits first.
 export function people(contributors) {
