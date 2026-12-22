@@ -8,7 +8,7 @@ const LANGUAGES = {
     ts: 'typescript', tsx: 'typescript', py: 'python', rs: 'rust', go: 'go', lua: 'lua', sh: 'bash', sql: 'sql', scad: 'c', json: 'json', yaml: 'yaml', yml: 'yaml',
     toml: 'ini', ini: 'ini', cfg: 'ini', xml: 'xml', html: 'xml', css: 'css',
 };
-// Colouring goes through the text many times, so a very long file stays plain.
+// Colouring goes through the text many times, so a very long file goes without.
 const LONGEST = 200_000;
 
 const endingOf = (name) => name.split('.').pop().toLowerCase();
@@ -17,16 +17,22 @@ const endingOf = (name) => name.split('.').pop().toLowerCase();
 // are the files that came with it, for the pictures in Markdown.
 export async function renderText(entry, text, entries) {
     const ending = endingOf(entry.name);
-    if (text.length > LONGEST) return null;
-    if (ending === 'md' || ending === 'markdown') return (await import('./markdown.js')).markdown(text, entry, entries);
+    if (ending === 'md' || ending === 'markdown') return text.length > LONGEST ? null : (await import('./markdown.js')).markdown(text, entry, entries);
     const language = LANGUAGES[ending];
     if (!language) return null;
-    const { colour } = await import('./highlight.js');
     const code = document.createElement('code');
     code.textContent = text;
-    colour(code, language);
+    if (text.length <= LONGEST) (await import('./highlight.js')).colour(code, language);
+    // The numbers are one column of text beside the code, which doesn't wrap.
+    const numbers = document.createElement('span');
+    numbers.className = 'code-lines';
+    numbers.setAttribute('aria-hidden', 'true');
+    numbers.textContent = text.replace(/\n$/, '').split('\n').map((line, k) => k + 1).join('\n');
+    const sheet = document.createElement('div');
+    sheet.className = 'code-sheet';
+    sheet.append(numbers, code);
     const block = document.createElement('pre');
     block.className = 'cad-file-text code';
-    block.append(code);
+    block.append(sheet);
     return block;
 }

@@ -2,7 +2,7 @@
 // how a page uses it.
 
 export { showText } from './dom.js';
-export { canPreview, mountFiles, previewEntry, sizeText } from './files.js';
+export { canPreview, isText, mountFiles, previewEntry, sizeText } from './files.js';
 export { FREECAD, FUSION, KINDS, kindOf, SOLIDWORKS } from './programs.js';
 export { progressText } from './progress.js';
 export { mount } from './viewer.js';

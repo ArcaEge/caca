@@ -20,6 +20,7 @@ const PAGE = "That link opens a web page, not a file. Paste the file's own downl
 // works for someone signed in: nothing here can sign in for them.
 const SIGN_IN = 'That file probably needs a sign-in. Open the link to download it, then drop it here.';
 const isPage = (response) => /^\s*(text\/html|application\/xhtml\+xml)\b/i.test(response.headers.get('Content-Type') || '');
+const UNKNOWN_LIMIT = 16 * 1024 * 1024;
 const previewable = (name) => Boolean(name) && (Boolean(kindOf(name)) || /\.zip$/i.test(name));
 
 // The proxy marks its answers, so that a host with no proxy (which answers
@@ -49,7 +50,9 @@ export async function fetchLink(text, { signal, onProgress } = {}) {
         }
         if (isPage(response)) { await response.body?.cancel(); throw page; }
         const sent = response.headers.get('X-File-Name');
-        const name = [direct.name, sent && decodeURIComponent(sent), dispositionName(response.headers.get('Content-Disposition')), addressName(response.url.includes('/proxy?') ? url : response.url), addressName(url)].find(previewable);
+        const names = [direct.name, sent && decodeURIComponent(sent), dispositionName(response.headers.get('Content-Disposition')), addressName(response.url.includes('/proxy?') ? url : response.url), addressName(url)].filter(Boolean);
+        // One of no known kind may still be text, if it is no bigger than text gets.
+        const name = names.find(previewable) || (Number(response.headers.get('Content-Length')) <= UNKNOWN_LIMIT ? names[0] : null);
         if (!name) {
             await response.body?.cancel();
             throw new LinkError("Can't tell what kind of file that is. Download it, then drop it here.", { link: text });

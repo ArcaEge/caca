@@ -130,6 +130,17 @@ for (const theme of ['light', 'dark']) {
     await picture(page, 'markdown');
     await page.context().close();
 }
+for (const theme of ['light', 'dark']) {
+    const page = await visit(theme);
+    await page.setInputFiles('#files', { name: 'motor-mount.zip', mimeType: 'application/zip', buffer: Buffer.from(zipOf({
+        'motor mount/base plate.step': stepBox([60, 40, 6]), 'firmware/spin.ino': new TextEncoder().encode(SKETCH), 'LICENSE': new TextEncoder().encode('Do what you like with it.\n'),
+        'readme.md': new TextEncoder().encode(README),
+    })) });
+    await page.locator('.cad-files').getByText('spin.ino').click();
+    await page.locator('.code .hljs-keyword').first().waitFor();
+    await picture(page, theme === 'light' ? 'code' : 'code-dark');
+    await page.context().close();
+}
 {
     const page = await visit('dark');
     await open(page);

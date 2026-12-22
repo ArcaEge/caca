@@ -2,7 +2,7 @@ import './style.css';
 import { createUnc } from '@arcaege/unc';
 import { resizable } from './file-list.js';
 import { renderText } from './text.js';
-import { canPreview, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
+import { canPreview, isText, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
 import './theme-choice.js';
@@ -80,12 +80,21 @@ async function begin(work) {
     }
 }
 
+// Whether any of some files of no known kind is text. The smallest are looked at
+// first, and not all of a great many.
+async function anyText(entries) {
+    for (const entry of [...entries].sort((a, b) => a.size - b.size).slice(0, 50)) {
+        if (await isText(entry).catch(() => false)) return true;
+    }
+    return false;
+}
+
 async function show(files, signal) {
     if (!files.length) throw new Error('There are no files in there.');
     say('Reading…', { busy: true });
     const found = await unc.open({ kind: 'files', files }, { signal });
     const { entries } = found;
-    if (!entries.some(canPreview)) {
+    if (!entries.some(canPreview) && !(await anyText(entries))) {
         throw new Error(entries.length === 1 ? `caca can't preview ${entries[0].name}.` : "There's nothing in there caca can preview.");
     }
     entries.filter((entry) => files.some((file) => file.path === entry.path)).forEach(readPlainly);

@@ -1,6 +1,7 @@
 import { el, showText } from './dom.js';
 import { iconSet } from './icons.js';
 import { kindOf } from './programs.js';
+import { looksLikeText, textOf } from './sniff.js';
 import { mount } from './viewer.js';
 
 // Files that come together, such as an archive's: a list of them by folder,
@@ -9,6 +10,11 @@ import { mount } from './viewer.js';
 
 // Text is shown as it is, up to this much; past it, the start of it.
 const TEXT_LIMIT = 512 * 1024;
+// A file with an ending that isn't known is unpacked to see if it is text, when
+// it is no bigger than this.
+const UNKNOWN_LIMIT = 64 * 1024 * 1024;
+const UNKNOWN = { label: null, text: true, unknown: true };
+const howShown = (entry) => kindOf(entry.name) || (entry.size <= UNKNOWN_LIMIT ? UNKNOWN : null);
 
 export function sizeText(bytes) {
     if (bytes < 1024) return `${bytes} B`;
@@ -19,10 +25,11 @@ export function sizeText(bytes) {
 // Previews one entry in `host`: a design in the viewer, a text file as text
 // and a picture as a picture, under a line with its name and a download
 // button. `options` go to the viewer, but for `renderText(entry, text)`, which
-// gives an element to show a text file in, or null to show it as it is. Returns { destroy() }, or null when
+// gives an element to show a text file in, or null to show it as it is. A file
+// of no kind known here is shown if it turns out to be text. Returns { destroy() }, or null when
 // this kind of file has no preview.
 export function previewEntry(host, entry, options = {}) {
-    const kind = kindOf(entry.name);
+    const kind = howShown(entry);
     if (!kind) return null;
     const icons = iconSet(options.icons);
     host.classList.add('cad-root');
@@ -61,8 +68,15 @@ export function previewEntry(host, entry, options = {}) {
         entry.bytes().then(async (bytes) => {
             if (gone) return;
             const cut = bytes.length > TEXT_LIMIT;
-            body.textContent = new TextDecoder().decode(cut ? bytes.subarray(0, TEXT_LIMIT) : bytes);
-            const lines = body.textContent.split('\n').length;
+            const start = cut ? bytes.subarray(0, TEXT_LIMIT) : bytes;
+            if (kind.unknown && !looksLikeText(start, cut)) {
+                body.remove();
+                box.append(el('p', 'cad-files-status', "This isn't text or a design, so there's nothing to show."));
+                say('');
+                return;
+            }
+            body.textContent = textOf(start, cut);
+            const lines = body.textContent.replace(/\n$/, '').split('\n').length;
             say(cut ? `the first ${sizeText(TEXT_LIMIT)} of ${sizeText(bytes.length)}` : `${lines} line${lines === 1 ? '' : 's'}`);
             // The page's own way to show it, if it has one for this file. It
             // is there as it is until then, and if that goes wrong.
@@ -154,8 +168,15 @@ function foldersOf(entries) {
     return root;
 }
 
-/** Whether there is anything to show for an entry. */
+/** Whether an entry is a kind of file there is a preview for. */
 export const canPreview = (entry) => Boolean(kindOf(entry.name)) && !entry.encrypted;
+
+/** Whether an entry of any other kind is text, found out by unpacking it. */
+export async function isText(entry) {
+    if (entry.encrypted || !howShown(entry)?.unknown) return false;
+    const bytes = await entry.bytes();
+    return looksLikeText(bytes.subarray(0, TEXT_LIMIT), bytes.length > TEXT_LIMIT);
+}
 
 // Lists a collection (what unc.open gives for an archive) in `host` with a
 // preview under it, and shows the suggested file straight away. `options` go
@@ -205,14 +226,14 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         }
         for (const entry of folder.files.sort((a, b) => byName(a.name, b.name))) {
             const item = el('li', 'cad-files-node');
-            const can = canPreview(entry);
+            const can = !entry.encrypted && howShown(entry);
             const row = el(can ? 'button' : 'div', 'cad-files-row cad-files-file');
             row.innerHTML = kindOf(entry.name)?.app ? icons.files.design : icons.files.file;
             row.append(el('span', 'cad-files-name', entry.name));
             if (can) {
                 row.type = 'button';
-                row.title = `Preview ${entry.name}`;
-                row.append(el('span', 'cad-files-tag', kindOf(entry.name).label || entry.format.label));
+                row.title = can.unknown ? `Open ${entry.name} as text` : `Preview ${entry.name}`;
+                if (!can.unknown) row.append(el('span', 'cad-files-tag', can.label || entry.format.label));
                 row.addEventListener('click', () => show(entry));
                 rows.set(entry, row);
             } else if (entry.encrypted) {

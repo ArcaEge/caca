@@ -26,7 +26,7 @@ It has no build step. A page can serve `viewer/src` as it is with an import map,
 
 - `main.js`: the start page, and one opening at a time
 - `icon.svg`, and `public/` beside `src/`: the icon, and the pictures for a link to caca and a phone's home screen. The link's picture has caca.arcaege.dev in its address in `index.html`, so change that if you host your own
-- `text.js`, `markdown.js`, `callouts.js`, `highlight.js`: Markdown laid out and code in colours. Loaded when such a file is opened. Markdown is sanitised, as it can hold any HTML
+- `text.js`, `markdown.js`, `callouts.js`, `highlight.js`: Markdown laid out, and code in colours with its lines numbered. Loaded when such a file is opened. Markdown is sanitised, as it can hold any HTML
 - `file-list.js`: the draggable edge of the list of files
 - `files-plugin.js`: files from a picker or a drop as a unc plugin, so that together they behave like a zip's
 - `links.js`: a share link as the address its file downloads from

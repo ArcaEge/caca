@@ -22,7 +22,8 @@ It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF
 | ![The bracket cut in half, with the cut faces hatched](docs/images/section.png) Cut it open | ![The motor pulled out of the bracket](docs/images/exploded.png) Pull it apart |
 | ![The bracket as it was after its sixth step, with that step's settings](docs/images/timeline.png) Go back through its timeline | ![A round edge picked, with its diameter, radius and length](docs/images/measure.png) Measure it |
 | ![A zip's files listed beside the bracket from it](docs/images/zip.png) Look through a zip | ![The bracket see-through, with the ways to draw it in a menu](docs/images/display.png) See inside it |
-| ![A zip's readme laid out, with a table, a callout and code in colours](docs/images/markdown.png) Read its notes and code | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start-dark.png"><img alt="The start page, with a bracket drawn in dashed lines and its sizes" src="docs/images/start.png"></picture> Drop a file in, or paste a link |
+| ![A zip's readme laid out, with a table, a callout and code in colours](docs/images/markdown.png) Read its notes | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start-dark.png"><img alt="The start page, with a bracket drawn in dashed lines and its sizes" src="docs/images/start.png"></picture> Drop a file in, or paste a link |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/code-dark.png"><img alt="A sketch for an Arduino, with its lines numbered and in colours" src="docs/images/code.png"></picture> Read its code | ![Two gears, lit like a studio](docs/images/gears.png) Turn it around |
 
 [unc](https://github.com/ArcaEge/unc) reads the files. This draws them.
 

@@ -275,7 +275,11 @@ a { color: inherit; text-underline-offset: 3px; }
 
 /* ---------- Markdown, and code in colours ---------- */
 
-.view .cad-file .code { font-size: 14px; tab-size: 4; }
+.view .cad-file .code { padding: 0; font-size: 14px; tab-size: 4; white-space: pre; overflow-wrap: normal; }
+/* As wide as its longest line, so that the numbers stay in view all along it. */
+.code-sheet { display: flex; width: max-content; min-width: 100%; }
+.code-sheet > * { padding: 12px 14px; }
+.code-lines { position: sticky; left: 0; flex: none; border-right: 1px solid var(--line-soft); background: var(--paper); color: var(--ink-3); text-align: right; user-select: none; }
 .view .cad-file .code, .markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 .view .cad-file .markdown {

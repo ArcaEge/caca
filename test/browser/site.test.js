@@ -172,7 +172,9 @@ describe('opening files', () => {
         const page = await visit();
         await page.setInputFiles('#files', file('case.scad', '// <img src=x onerror=1>\nfor (i = [0:3]) cube(10);\n'));
         await page.locator('.code .hljs-keyword').first().waitFor();
-        assert.equal(await page.locator('.code').textContent(), '// <img src=x onerror=1>\nfor (i = [0:3]) cube(10);\n');
+        assert.equal(await page.locator('.code code').textContent(), '// <img src=x onerror=1>\nfor (i = [0:3]) cube(10);\n');
+        assert.equal(await page.locator('.code-lines').textContent(), '1\n2');
+        assert.equal(await summary(page), '2 lines');
         assert.equal(await page.locator('.code img').count(), 0);
         const colour = () => page.locator('.code .hljs-keyword').first().evaluate((element) => getComputedStyle(element).color);
         const before = await colour();
@@ -202,6 +204,42 @@ describe('opening files', () => {
         await drawn(page);
         assert.equal(await page.locator('#file').textContent(), 'dropped.stl');
         assert.equal(await page.locator('#over').isVisible(), false);
+        await page.context().close();
+    });
+
+    test('the line numbers stay beside their lines, and stay put', async () => {
+        const page = await visit();
+        const lines = Array.from({ length: 120 }, (_, k) => (k === 60 ? `x = "${'long '.repeat(400)}"` : k % 9 ? `turn(${k})  # é 日本 🚀` : ''));
+        await page.setInputFiles('#files', file('long.py', new TextEncoder().encode(lines.join('\n'))));
+        await page.locator('.code .hljs-number').first().waitFor();
+        const heights = () => page.evaluate(() => ['.code-lines', '.code code'].map((which) => document.querySelector(which).getBoundingClientRect().height));
+        const [numbers, code] = await heights();
+        assert.ok(Math.abs(numbers - code) < 1, `the numbers are ${numbers} tall and the code ${code}`);
+        const left = async () => (await page.locator('.code-lines').boundingBox()).x;
+        const before = await left();
+        await page.locator('.code').evaluate((box) => { box.scrollLeft = 1e6; box.scrollTop = 500; });
+        assert.equal(await left(), before);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        // Selecting all of it copies the code alone.
+        assert.equal(await page.evaluate(() => { getSelection().selectAllChildren(document.querySelector('.code')); return getSelection().toString().includes('119\n120'); }), false);
+        await picture(page, 'line-numbers');
+        await page.context().close();
+    });
+
+    test('a file of no known kind opens if it is text', async () => {
+        const text = (words) => new TextEncoder().encode(words);
+        const page = await visit();
+        await page.setInputFiles('#files', file('ender3.kinematics', text('[stepper_x]\nstep_pin = PC2\n')));
+        await page.locator('.cad-file-text', { hasText: 'step_pin' }).waitFor();
+        assert.equal(await summary(page), '2 lines');
+        await page.setInputFiles('#files', file('things.zip', zipOf({ 'things/LICENSE': text('Do what you like.'), 'things/box.stl': stlBox([1, 2, 3]), 'things/thumb.cache': Uint8Array.from({ length: 900 }, (_, k) => k % 256) })));
+        await drawn(page);
+        await page.locator('.cad-files').getByText('LICENSE').click();
+        await page.locator('.cad-file-text', { hasText: 'Do what you like.' }).waitFor();
+        await page.locator('.cad-files').getByText('thumb.cache').click();
+        await page.getByText("This isn't text or a design").waitFor();
+        assert.equal(await page.locator('.cad-file-text').count(), 0);
+        assert.deepEqual(page.wrong, []);
         await page.context().close();
     });
 
