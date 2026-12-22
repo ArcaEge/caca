@@ -16,6 +16,7 @@ before(async () => {
     await writeFile(join(folder, 'secret.txt'), 'secret');
     await writeFile(join(folder, 'site', 'index.html'), '<!doctype html><title>caca</title>');
     await writeFile(join(folder, 'site', 'assets', 'a-1.js'), 'let a;'.repeat(100));
+    await writeFile(join(folder, 'site', 'assets', 'icon.svg'), '<svg/>');
     server = await createServer({ folder: join(folder, 'site'), hops: 1, proxy: async (request, response, visitor) => { visitors.push(visitor); response.end('proxied'); } });
     await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
     ({ port } = server.address());
@@ -41,6 +42,11 @@ test('built files are compressed and kept', async () => {
     const { headers } = await ask('/assets/a-1.js', { 'Accept-Encoding': 'gzip, br' });
     assert.equal(headers['content-encoding'], 'br');
     assert.match(headers['cache-control'], /immutable/);
+});
+test("an icon can have its own colours, and still runs nothing", async () => {
+    const { headers } = await ask('/assets/icon.svg');
+    assert.equal(headers['content-type'], 'image/svg+xml');
+    assert.equal(headers['content-security-policy'], "default-src 'none'; style-src 'unsafe-inline'");
 });
 test('nothing outside the folder', async () => {
     for (const path of ['/../secret.txt', '/..%2fsecret.txt', '/assets/../../secret.txt', '/%2e%2e/secret.txt', '/nothing']) assert.equal((await ask(path)).status, 404, path);

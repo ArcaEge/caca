@@ -20,6 +20,9 @@ const POLICY = [
     "font-src 'self'", "img-src 'self' blob: data:", 'connect-src * blob:', "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ].join('; ');
 
+// A picture only needs its own colours for light and dark.
+const PICTURE_POLICY = "default-src 'none'; style-src 'unsafe-inline'";
+
 export async function createStatic(folder) {
     const files = new Map();
     for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
@@ -53,7 +56,7 @@ export async function createStatic(folder) {
             Vary: 'Accept-Encoding',
             // Built files have their contents' hash in their names.
             'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
-            'Content-Security-Policy': POLICY,
+            'Content-Security-Policy': file.ending === 'svg' ? PICTURE_POLICY : POLICY,
             'X-Content-Type-Options': 'nosniff',
             'Referrer-Policy': 'no-referrer',
             'Cross-Origin-Opener-Policy': 'same-origin',
