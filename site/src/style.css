@@ -194,13 +194,13 @@ a { color: inherit; text-underline-offset: 3px; }
 .view .cad-root { font-size: 14px; }
 
 /* A whole page has room for a bigger viewer than a card does. */
-.view .cad-root { --cad-scale: 1.25; }
+.view.cad-root, .view .cad-root { --cad-scale: 1.25; }
 .view .cad-root .cad-browser { width: 300px; }
 .view .cad-root .cad-browser .cad-icon svg { width: 18px; height: 18px; }
 .view .cad-root .cad-status { padding-left: 320px; }
 .view .cad-root .cad-tools { max-width: calc(100% - 324px); }
 @media (max-width: 720px) {
-    .view .cad-root { --cad-scale: 1.15; }
+    .view.cad-root, .view .cad-root { --cad-scale: 1.15; }
     .view .cad-root .cad-browser { width: 200px; }
     .view .cad-root .cad-status { padding-left: 216px; }
     .view .cad-root .cad-tools { max-width: calc(100% - 216px); }
