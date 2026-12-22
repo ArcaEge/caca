@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 // Puts caca's version and the people who made it into the page as it is built,
@@ -49,7 +50,10 @@ export function about() {
             row ??= contributors().then((all) => peopleRow(people(all)));
             const { version } = JSON.parse(await readFile(new URL('../viewer/package.json', import.meta.url), 'utf8'));
             const names = await row;
-            return html.replace('<!-- version -->', () => `v${version}`).replace('<!-- people -->', () => names);
+            // Chat apps keep a link's picture by its address, for days, so the
+            // address changes when the picture does.
+            const picture = createHash('sha256').update(await readFile(new URL('./public/link-preview.png', import.meta.url))).digest('hex').slice(0, 8);
+            return html.replace('/link-preview.png"', () => `/link-preview.png?v=${picture}"`).replace('<!-- version -->', () => `v${version}`).replace('<!-- people -->', () => names);
         },
     };
 }

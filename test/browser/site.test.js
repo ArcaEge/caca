@@ -331,7 +331,8 @@ describe('the look', () => {
     test('a link to it has a picture to show', async () => {
         const page = await visit();
         const said = await page.locator('meta[property="og:image"]').getAttribute('content');
-        const image = await page.request.get(new URL(new URL(said).pathname.slice(1), home).href);
+        assert.match(said, /^https:\/\/caca\.arcaege\.dev\/link-preview\.png\?v=[0-9a-f]{8}$/);
+        const image = await page.request.get(new URL(new URL(said).pathname.slice(1) + new URL(said).search, home).href);
         assert.equal(image.status(), 200);
         assert.equal(image.headers()['content-type'], 'image/png');
         assert.deepEqual([(await image.body()).readUInt32BE(16), (await image.body()).readUInt32BE(20)], [1200, 630]);
