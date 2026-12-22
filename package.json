@@ -1,0 +1,15 @@
+{
+  "name": "caca",
+  "private": true,
+  "type": "module",
+  "workspaces": ["viewer", "site"],
+  "scripts": {
+    "dev": "npm run dev -w site",
+    "build": "npm run build -w site",
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test test/browser/*.test.js"
+  },
+  "devDependencies": { "playwright": "1.62.0" },
+  "engines": { "node": ">=22" }
+}

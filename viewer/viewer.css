@@ -1,0 +1,830 @@
+/* The viewer's layout and default colours. A page changes the look by setting
+   the variables below on .cad-root (in a stylesheet after this one), and the
+   ones for the 3D view that theme.js lists. */
+
+.cad-root {
+    --cad-backdrop: linear-gradient(#2b3036, #15181b);
+    --cad-panel: rgba(28, 32, 36, 0.94);
+    --cad-panel-solid: #1c2024;
+    --cad-head: #262b30;
+    --cad-bar: #1c2024;
+    --cad-line: #434b53;
+    --cad-line-soft: #333a41;
+    --cad-ink: #edf0f2;
+    --cad-ink-2: #b4bcc4;
+    --cad-ink-3: #838d96;
+    --cad-hover: #2b3137;
+    --cad-pick: #23384a;
+    --cad-pick-line: #58a6e0;
+    --cad-warn: #e2ab52;
+    --cad-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --cad-icon-part: rgba(180, 188, 196, 0.28);
+    --cad-icon-hot: var(--cad-pick-line);
+}
+
+/* The icons (icons.js). */
+.cad-root .cad-i-part { fill: var(--cad-icon-part); stroke: var(--cad-ink-2); stroke-width: 1; stroke-linejoin: round; }
+.cad-root .cad-i-hot { fill: var(--cad-icon-hot); stroke: none; }
+.cad-root .cad-i-edge { fill: none; stroke: var(--cad-icon-hot); stroke-width: 1.8; stroke-linecap: round; }
+.cad-root .cad-i-way { fill: none; stroke: var(--cad-ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.cad-root .cad-i-axis { fill: none; stroke: var(--cad-ink-3); stroke-width: 1; stroke-dasharray: 3 1.2 0.8 1.2; }
+
+.cad-root .cad {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--cad-line-soft);
+    color: var(--cad-ink);
+}
+
+/* Full page: the viewer covers the window until Esc or the button. */
+.cad-root .cad.is-fullpage {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    border-top: 0;
+    background: var(--cad-bar);
+}
+
+.cad-root .cad.is-fullpage .cad-stage { flex: 1; height: auto; }
+.cad-root .cad.is-fullpage .cad-browser-body { max-height: calc(100vh - 160px); }
+html.cad-locked { overflow: hidden; }
+
+.cad-root .cad-stage {
+    position: relative;
+    height: 440px;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--cad-backdrop);
+}
+
+/* In a narrow viewer the toolbar keeps to icons (names in the tooltips),
+   so it stays on one or two rows and clear of the view cube. */
+.cad-root .cad-stage { container: cad-stage / inline-size; }
+@container cad-stage (max-width: 780px) {
+    .cad-root .cad-tools > .cad-tool:has(.cad-icon) .cad-label,
+    .cad-root .cad-tools > .cad-tool kbd,
+    .cad-root .cad-tool-menu > .cad-tool .cad-label { display: none; }
+    .cad-root .cad-tools > .cad-tool,
+    .cad-root .cad-tool-menu > .cad-tool { padding: 4px 6px; }
+}
+
+.cad-root .cad-stage canvas {
+    display: block;
+    cursor: grab;
+}
+
+.cad-root .cad-browser {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    left: 8px;
+    width: 230px;
+    max-height: calc(100% - 16px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel);
+    box-shadow: var(--cad-shadow);
+    color: var(--cad-ink);
+    font-size: 12px;
+}
+
+.cad-root .cad-browser > details {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.cad-root .cad-pane-title {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--cad-line-soft);
+    background: var(--cad-head);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cad-ink-2);
+    cursor: pointer;
+    list-style: none;
+}
+
+.cad-root .cad-pane-title::-webkit-details-marker { display: none; }
+.cad-root .cad-pane-title::before { content: "\25BE  "; }
+.cad-root .cad-browser > details:not([open]) .cad-pane-title::before { content: "\25B8  "; }
+.cad-root .cad-browser > details:not([open]) .cad-pane-title { border-bottom: 0; }
+
+.cad-root .cad-browser-body {
+    overflow-y: auto;
+    max-height: 380px;
+    padding: 3px 0;
+}
+
+.cad-root .cad-tree,
+.cad-root .cad-children {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cad-root .cad-children { padding-left: 14px; display: none; }
+.cad-root .cad-node.is-open > .cad-children { display: block; }
+
+.cad-root .cad-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 22px;
+    padding: 0 6px 0 2px;
+    white-space: nowrap;
+}
+
+.cad-root .cad-row:hover { background: var(--cad-hover); }
+.cad-root .cad-row.is-selected { background: var(--cad-pick); box-shadow: inset 2px 0 var(--cad-pick-line); }
+
+.cad-root .cad-row button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cad-ink-3);
+    cursor: pointer;
+}
+
+.cad-root .cad-row button:focus-visible {
+    outline: 2px solid var(--cad-pick-line);
+    outline-offset: 1px;
+}
+
+.cad-root .cad-caret svg { transition: transform 120ms ease; }
+.cad-root .cad-node.is-open > .cad-row .cad-caret svg { transform: rotate(90deg); }
+.cad-root .cad-node.is-leaf > .cad-row .cad-caret { visibility: hidden; }
+
+/* The switch beside each row: an open eye when shown, only its outline when
+   hidden. */
+.cad-root .cad-i-eye { fill: none; stroke: var(--cad-ink-2); stroke-width: 1.2; stroke-linejoin: round; }
+.cad-root .cad-i-pupil { fill: var(--cad-ink-2); }
+.cad-root .cad-bulb[aria-pressed="false"] .cad-i-eye { stroke: var(--cad-ink-3); stroke-dasharray: 1.5 1.5; }
+.cad-root .cad-bulb[aria-pressed="false"] .cad-i-pupil { fill: none; }
+.cad-root .cad-bulb[disabled] { cursor: default; opacity: 0.7; }
+.cad-root .cad-bulb-gap { width: 16px; flex-shrink: 0; }
+
+.cad-root .cad-icon { display: inline-flex; flex-shrink: 0; }
+
+.cad-root .cad-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cad-root .cad-name.is-selectable { cursor: pointer; }
+.cad-root .cad-node.is-off > .cad-row .cad-name { color: var(--cad-ink-3); }
+.cad-root .cad-node.is-unavailable > .cad-row { cursor: help; }
+.cad-root .cad-node.is-unavailable > .cad-row .cad-name { font-style: italic; }
+.cad-root .cad-node.is-unavailable > .cad-row .cad-count { font-size: 10.5px; white-space: nowrap; }
+
+.cad-root .cad-count {
+    font-size: 11px;
+    color: var(--cad-ink-3);
+}
+
+.cad-root .cad-note {
+    margin: 4px 8px;
+    font-size: 11px;
+    color: var(--cad-ink-3);
+}
+
+.cad-root .cad-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 20px 20px 20px 250px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--cad-ink-2);
+}
+
+.cad-root .cad-status[hidden],
+.cad-root .cad-dialog[hidden],
+.cad-root .cad-tool[hidden] { display: none; }
+
+.cad-root .cad-tools {
+    position: absolute;
+    z-index: 3;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: calc(100% - 260px);
+}
+
+/* The view cube, with its home button at the top left. */
+.cad-root .cad-cube {
+    position: absolute;
+    z-index: 3;
+    top: 40px;
+    right: 4px;
+    width: 128px;
+    height: 128px;
+}
+
+.cad-root .cad-cube canvas {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+}
+
+.cad-root .cad-stage .cad-cube canvas { cursor: pointer; }
+
+/* The home button and the four turn arrows sit around the cube. */
+.cad-root .cad-cube-home,
+.cad-root .cad-cube-turn {
+    position: absolute;
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--cad-ink-3);
+    cursor: pointer;
+}
+
+.cad-root .cad-cube-home { top: 0; left: 0; width: 22px; height: 22px; color: var(--cad-ink-2); }
+.cad-root .cad-cube-turn svg { width: 11px; height: 11px; }
+.cad-root .cad-cube-turn.is-up { top: 0; left: 55px; }
+.cad-root .cad-cube-turn.is-down { bottom: 0; left: 55px; transform: rotate(180deg); }
+.cad-root .cad-cube-turn.is-left { top: 55px; left: 0; transform: rotate(-90deg); }
+.cad-root .cad-cube-turn.is-right { top: 55px; right: 0; transform: rotate(90deg); }
+.cad-root .cad-cube-home:hover,
+.cad-root .cad-cube-turn:hover { background: var(--cad-hover); color: var(--cad-pick-line); }
+
+.cad-root .cad-tool {
+    padding: 3px 9px;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel);
+    color: var(--cad-ink);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.cad-root .cad-tool:hover { background: var(--cad-panel-solid); border-color: var(--cad-pick-line); }
+
+/* Icon, words and keycap in a toolbar button or menu item. */
+.cad-root .cad-tool,
+.cad-root .cad-menu-item { display: inline-flex; align-items: center; gap: 5px; }
+.cad-root .cad-icon { display: inline-flex; flex: none; opacity: .8; }
+.cad-root .cad-icon svg { width: 13px; height: 13px; }
+.cad-root .cad-menu-item .cad-label { flex: 1; }
+.cad-root .cad-tool kbd,
+.cad-root .cad-menu-item kbd {
+    display: inline-block;
+    min-width: 15px;
+    padding: 0 3px;
+    border: 1px solid var(--cad-line);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    color: var(--cad-ink);
+    opacity: .7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    line-height: 1.4;
+    text-align: center;
+}
+@media (hover: none) {
+    .cad-root .cad-tool kbd,
+    .cad-root .cad-menu-item kbd { display: none; }
+}
+.cad-root .cad-tool[aria-pressed="true"] { background: var(--cad-pick); border-color: var(--cad-pick-line); }
+
+/* The Display and Inspect menus in the toolbar. */
+.cad-root .cad-tool-menu { position: relative; display: inline-flex; }
+.cad-root .cad-tools:has([aria-expanded="true"]) { z-index: 6; }
+/* What an assembly joint lets the selected part do. */
+.cad-root .cad-motion {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    max-width: min(520px, calc(100% - 40px));
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel-solid);
+    color: var(--cad-ink);
+    font-size: 12px;
+    text-align: center;
+}
+.cad-root .cad-motion[hidden] { display: none; }
+.cad-root .cad-tool-menu[hidden] { display: none; }
+.cad-root .cad-tool[aria-expanded="true"] { background: var(--cad-panel-solid); border-color: var(--cad-pick-line); }
+.cad-root .cad-menu {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 190px;
+    padding: 4px 0;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel-solid);
+    box-shadow: 0 6px 18px rgba(20, 28, 38, 0.18);
+}
+.cad-root .cad-menu[hidden] { display: none; }
+.cad-root .cad-menu-item {
+    padding: 5px 12px 5px 28px;
+    border: 0;
+    background: none;
+    color: var(--cad-ink);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+}
+.cad-root .cad-menu-item:hover,
+.cad-root .cad-menu-item:focus-visible { background: var(--cad-pick); outline: none; }
+.cad-root .cad-menu-item[aria-checked="true"]::before {
+    content: "\2713";
+    position: absolute;
+    left: 10px;
+}
+.cad-root .cad-menu-line { height: 1px; margin: 4px 0; background: var(--cad-line); }
+
+/* Section and overhang analysis panels. */
+.cad-root .cad-segmented { display: flex; gap: 4px; margin-bottom: 8px; }
+.cad-root .cad-segmented .cad-tool:last-child { margin-left: auto; }
+.cad-root .cad-section-list {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 3px 6px;
+    border: 1px solid var(--cad-line);
+    border-radius: 3px;
+    background: var(--cad-panel);
+    color: var(--cad-ink);
+    font: inherit;
+}
+.cad-root .cad-section-list[hidden] { display: none; }
+.cad-root .cad-slider { width: 100%; margin: 2px 0 8px; accent-color: var(--cad-pick-line); }
+.cad-root .cad-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+    vertical-align: -1px;
+}
+.cad-root .cad-swatch.is-support { background: var(--cad-support, #e5483a); }
+.cad-root .cad-swatch.is-contact { background: var(--cad-contact, #3a78d8); }
+
+/* The right-hand column under the view cube. The feature dialog and the
+   measurements open at its bottom, stacked so they never cover the cube or
+   each other. */
+.cad-root .cad-panels {
+    position: absolute;
+    z-index: 3;
+    top: 172px;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 280px;
+    pointer-events: none;
+}
+
+.cad-root .cad-dialog {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    pointer-events: auto;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel);
+    box-shadow: var(--cad-shadow);
+    font-size: 12px;
+}
+
+.cad-root .cad-dialog-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 4px 5px 8px;
+    border-bottom: 1px solid var(--cad-line-soft);
+    background: var(--cad-head);
+}
+
+.cad-root .cad-dialog-title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--cad-ink-2);
+}
+
+.cad-root .cad-dialog-title svg { flex-shrink: 0; width: 18px; height: 18px; }
+
+.cad-root .cad-dialog-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--cad-ink-3);
+}
+
+.cad-root .cad-dialog-close {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--cad-ink-2);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cad-root .cad-dialog-close:hover { background: var(--cad-hover); }
+.cad-root .cad-dialog-body { padding: 6px 10px 8px; }
+.cad-root .cad-params { margin: 0; }
+
+.cad-root .cad-param {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.cad-root .cad-param dt { color: var(--cad-ink-2); }
+
+.cad-root .cad-param dd {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+}
+
+.cad-root .cad-param-value {
+    min-width: 72px;
+    padding: 2px 6px;
+    border: 1px solid var(--cad-line);
+    border-radius: 3px;
+    background: var(--cad-panel-solid);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.cad-root .cad-param-name { min-width: 28px; font-size: 10.5px; color: var(--cad-ink-3); }
+
+.cad-root .cad-dialog-empty,
+.cad-root .cad-dialog-note { margin: 4px 0 0; color: var(--cad-ink-2); }
+.cad-root .cad-dialog-note { margin-top: 8px; font-size: 11px; color: var(--cad-ink-3); }
+
+/* Non-numeric settings. */
+.cad-root .cad-settings { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--cad-line-soft); }
+.cad-root .cad-setting { color: var(--cad-ink); }
+
+.cad-root .cad-measure { flex-shrink: 0; max-height: 60%; }
+.cad-root .cad-measure .cad-param-value { min-width: 96px; }
+
+/* The timeline bar. */
+.cad-root .cad-timeline {
+    padding: 5px 8px 4px;
+    border-top: 1px solid var(--cad-line);
+    background: var(--cad-bar);
+    color: var(--cad-ink);
+}
+
+.cad-root .cad-steps {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+    padding: 3px 2px 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cad-line) transparent;
+}
+
+.cad-root .cad-steps::-webkit-scrollbar { height: 6px; }
+.cad-root .cad-steps::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--cad-line); }
+
+.cad-root .cad-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    cursor: pointer;
+}
+
+.cad-root .cad-step:hover { background: var(--cad-panel-solid); border-color: var(--cad-line); }
+.cad-root .cad-step.is-current { background: var(--cad-pick); border-color: var(--cad-pick-line); }
+
+.cad-root .cad-step-label {
+    margin: 0;
+    padding: 4px 0;
+    font-size: 12.5px;
+    color: var(--cad-warn);
+}
+
+.cad-root .cad-step-label[hidden] { display: none; }
+.cad-root .cad-step-label.is-rolled { color: var(--cad-ink-2); }
+
+/* The history marker: the playback buttons, and the bar between steps that
+   is dragged back to roll the design back. */
+.cad-root .cad-timeline-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.cad-root .cad-timeline-row > .cad-steps { flex: 1; }
+
+.cad-root .cad-play {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 1px;
+    padding-right: 6px;
+    border-right: 1px solid var(--cad-line);
+}
+
+.cad-root .cad-play-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: var(--cad-ink);
+    cursor: pointer;
+}
+
+.cad-root .cad-play-button svg { width: 12px; height: 12px; }
+.cad-root .cad-play-button:hover:not(:disabled) { background: var(--cad-panel-solid); border-color: var(--cad-line); }
+.cad-root .cad-play-button:disabled { opacity: 0.35; cursor: default; }
+
+.cad-root .cad-marker {
+    position: relative;
+    flex-shrink: 0;
+    width: 10px;
+    height: 26px;
+    margin: 0 1px;
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+/* A thin upright bar with a grip at its top. */
+.cad-root .cad-marker::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    bottom: 0;
+    left: 4px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--cad-pick-line);
+}
+
+.cad-root .cad-marker::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 1px;
+    width: 8px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--cad-pick-line);
+}
+
+.cad-root .cad-marker:hover::before,
+.cad-root .cad-marker.is-dragging::before { width: 3px; left: 3.5px; }
+.cad-root .cad-marker:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: 1px; border-radius: 2px; }
+.cad-root .cad-step.is-rolled { opacity: 0.35; }
+.cad-root .cad-row.is-rolled { opacity: 0.45; }
+.cad-root .cad-step.is-rolled:hover { opacity: 0.7; }
+
+/* A timeline loaded on request. */
+.cad-root .cad-load-timeline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-right: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel-solid);
+    color: var(--cad-ink);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+.cad-root .cad-load-timeline:hover:not(:disabled) { border-color: var(--cad-pick-line); }
+.cad-root .cad-load-timeline:disabled { cursor: progress; opacity: 0.7; }
+
+@media (max-width: 720px) {
+    .cad-root .cad-stage { height: 360px; }
+    .cad-root .cad-browser { width: 180px; }
+    .cad-root .cad-status { padding-left: 200px; }
+    .cad-root .cad-tools { max-width: calc(100% - 200px); }
+}
+
+/* On a phone the tools take two rows: they sit over the view cube, which
+   moves down below them and shrinks a little. */
+@media (max-width: 560px) {
+    .cad-root .cad-tools { z-index: 4; }
+    .cad-root .cad-cube { top: 76px; transform: scale(0.8); transform-origin: top right; }
+}
+
+/* ---------- Several files, such as an archive's ---------- */
+
+/* Folders and files as a tree, with the picked one's preview underneath. */
+.cad-root .cad-files { border-top: 1px solid var(--cad-line-soft); color: var(--cad-ink); }
+
+.cad-root .cad-files-files {
+    max-height: 260px;
+    overflow: auto;
+    padding: 6px 0;
+    background: var(--cad-panel-solid);
+}
+
+.cad-root .cad-files-status {
+    margin: 6px 12px;
+    font-size: 13px;
+    color: var(--cad-ink-2);
+}
+.cad-root .cad-files-status[hidden] { display: none; }
+
+.cad-root .cad-files-load {
+    margin: 4px 12px 8px;
+    padding: 5px 12px;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--cad-ink);
+    background: var(--cad-head);
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    cursor: pointer;
+}
+.cad-root .cad-files-load:hover { background: var(--cad-hover); }
+
+.cad-root .cad-files-tree,
+.cad-root .cad-files-children { list-style: none; margin: 0; padding: 0; }
+.cad-root .cad-files-children { padding-left: 18px; }
+
+.cad-root .cad-files-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 24px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 12.5px;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    white-space: nowrap;
+}
+.cad-root summary.cad-files-row { cursor: pointer; list-style: none; }
+.cad-root summary.cad-files-row::-webkit-details-marker { display: none; }
+.cad-root summary.cad-files-row::before { content: "\25B8"; width: 10px; color: var(--cad-ink-3); }
+.cad-root .cad-files-folder[open] > summary.cad-files-row::before { content: "\25BE"; }
+.cad-root .cad-files-row svg { flex-shrink: 0; }
+.cad-root button.cad-files-row { cursor: pointer; }
+.cad-root .cad-files-row:hover { background: var(--cad-hover); }
+.cad-root .cad-files-row:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: -2px; }
+.cad-root .cad-files-row.is-selected { background: var(--cad-pick); box-shadow: inset 2px 0 var(--cad-pick-line); }
+/* Files line up with the names of the folders beside them. */
+.cad-root .cad-files-file { padding-left: 28px; }
+
+.cad-root .cad-files-name { overflow: hidden; text-overflow: ellipsis; }
+.cad-root .cad-files-tag {
+    padding: 0 6px;
+    font-size: 10.5px;
+    line-height: 16px;
+    color: var(--cad-pick-line);
+    border: 1px solid var(--cad-pick-line);
+    border-radius: 8px;
+}
+.cad-root .cad-files-tag.is-muted { color: var(--cad-ink-3); border-color: var(--cad-line); }
+.cad-root .cad-files-size { margin-left: auto; padding-left: 12px; font-size: 11px; color: var(--cad-ink-3); }
+
+.cad-root .cad-files-preview[hidden] { display: none; }
+.cad-root .cad-file-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    background: var(--cad-head);
+    border-top: 1px solid var(--cad-line-soft);
+}
+.cad-root .cad-file-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cad-root .cad-file-summary { color: var(--cad-ink-3); white-space: nowrap; }
+.cad-root button.cad-file-save {
+    margin-left: auto;
+    align-self: center;
+    display: inline-flex;
+    padding: 3px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--cad-ink-3);
+    cursor: pointer;
+}
+.cad-root button.cad-file-save:hover:not(:disabled) { color: var(--cad-pick-line); background: none; }
+
+/* A text file from the archive, as it is. */
+.cad-root .cad-file-image {
+    display: flex;
+    justify-content: center;
+    padding: 12px;
+    background: #fff;
+}
+
+.cad-root .cad-file-image img {
+    max-width: 100%;
+    max-height: 440px;
+    height: auto;
+}
+
+.cad-root .cad-file-text {
+    max-height: 440px;
+    margin: 0;
+    padding: 10px 12px;
+    overflow: auto;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--cad-ink);
+    background: var(--cad-panel-solid);
+}
+
+
+/* Work under way: a line or button whose text ends in an ellipsis turns
+   a small ring beside it (showText in dom.js). */
+.cad-root .is-busy::before {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: 0.85em;
+    height: 0.85em;
+    margin-right: 0.5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.15em;
+    opacity: 0.8;
+    animation: cad-spin 0.75s linear infinite;
+}
+
+@keyframes cad-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cad-root .is-busy::before { animation-duration: 2.4s; }
+}
+.cad-root .is-busy .cad-icon { display: none; }

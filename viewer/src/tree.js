@@ -1,0 +1,62 @@
+import { button, el } from './dom.js';
+
+// The rows of the parts list, drawn with a set of icons.
+export function treeEntries(icons) {
+    // be shown and hidden, its icon and its name. Returns the entry and the list
+    // its children go in.
+    function entry({ label, icon, object = null, onChange = null, onSelect = null, selectTitle = null, open = true, off = false, offTitle = '', note = null }) {
+        const item = el('li', 'cad-node');
+        const row = el('div', 'cad-row');
+        const children = el('ul', 'cad-children');
+        const caret = button('cad-caret', icons.tree.caret, open ? `Collapse ${label}` : `Expand ${label}`);
+        caret.addEventListener('click', () => {
+            const isOpen = item.classList.toggle('is-open');
+            caret.title = `${isOpen ? 'Collapse' : 'Expand'} ${label}`;
+            caret.setAttribute('aria-label', caret.title);
+        });
+        item.classList.toggle('is-open', open);
+        row.append(caret);
+
+        // Puts the bulb right after something else showed or hid the object.
+        let sync = () => {};
+        if (object) {
+            const bulb = button('cad-bulb', icons.tree.bulb, '');
+            sync = () => {
+                bulb.setAttribute('aria-pressed', String(object.visible));
+                bulb.title = `${object.visible ? 'Hide' : 'Show'} ${label}`;
+                bulb.setAttribute('aria-label', bulb.title);
+                item.classList.toggle('is-off', !object.visible);
+            };
+            bulb.addEventListener('click', () => { object.visible = !object.visible; sync(); onChange(); });
+            sync();
+            row.append(bulb);
+        } else if (off) {
+            // A body the file has no preview of (see `hiddenNote` in programs.js). Say so
+            // instead of offering a dead bulb.
+            item.classList.add('is-off', 'is-unavailable');
+            row.title = offTitle;
+            row.append(el('span', 'cad-bulb-gap'));
+            note = 'hidden in file';
+        } else {
+            row.append(el('span', 'cad-bulb-gap'));
+        }
+        const glyph = el('span', 'cad-icon');
+        glyph.innerHTML = icon;
+        const name = el('span', 'cad-name', label);
+        if (onSelect) {
+            name.classList.add('is-selectable');
+            name.title = selectTitle || `Select ${label} to move it`;
+            name.addEventListener('click', onSelect);
+        }
+        row.append(glyph, name);
+        if (note !== null) row.append(el('span', 'cad-count', note));
+        item.append(row, children);
+        return { item, row, children, sync };
+    }
+
+    function setLeaf(node) {
+        node.item.classList.add('is-leaf');
+        return node;
+
+    return { entry, setLeaf };
+}

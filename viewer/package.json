@@ -1,0 +1,20 @@
+{
+  "name": "@arcaege/caca",
+  "version": "0.1.0",
+  "description": "A CAD viewer for the web: parts, timeline, measuring, section, overhang and exploded views, drawn from what unc reads",
+  "license": "GPL-3.0-only",
+  "repository": { "type": "git", "url": "git+https://github.com/ArcaEge/caca.git", "directory": "viewer" },
+  "homepage": "https://github.com/ArcaEge/caca#readme",
+  "bugs": "https://github.com/ArcaEge/caca/issues",
+  "keywords": ["cad", "viewer", "three", "fusion", "freecad", "solidworks", "step"],
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./viewer.css": "./viewer.css",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "viewer.css"],
+  "sideEffects": ["*.css"],
+  "peerDependencies": { "@arcaege/unc": ">=0.1.2", "three": ">=0.164.0" }
+}

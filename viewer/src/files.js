@@ -1,0 +1,240 @@
+import { el, showText } from './dom.js';
+import { iconSet } from './icons.js';
+import { kindOf } from './programs.js';
+import { mount } from './viewer.js';
+
+// Files that come together, such as an archive's: a list of them by folder,
+// and a preview of the picked one. An entry is one of unc's collection
+// entries: { path, name, size, encrypted, format, bytes(), open(options) }.
+
+// Text is shown as it is, up to this much; past it, the start of it.
+const TEXT_LIMIT = 512 * 1024;
+
+export function sizeText(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+// Previews one entry in `host`: a design in the viewer, a text file as text
+// and a picture as a picture, under a line with its name and a download
+// button. `options` go to the viewer. Returns { destroy() }, or null when
+// this kind of file has no preview.
+export function previewEntry(host, entry, options = {}) {
+    const kind = kindOf(entry.name);
+    if (!kind) return null;
+    const icons = iconSet(options.icons);
+    host.classList.add('cad-root');
+    const box = el('div', 'cad-file');
+    const head = el('div', 'cad-file-head');
+    const note = el('span', 'cad-file-summary');
+    const say = (text) => { showText(note, text); options.onSummary?.(text); };
+    head.append(el('span', 'cad-file-name', entry.path), note, saveButton(entry, icons));
+    box.append(head);
+    host.replaceChildren(box);
+    let gone = false;
+    let url = null;
+    let viewer = null;
+    const handle = {
+        destroy() {
+            if (gone) return;
+            gone = true;
+            viewer?.destroy();
+            if (url) URL.revokeObjectURL(url);
+            box.remove();
+        },
+    };
+
+    if (kind.app) {
+        const stage = el('div', 'cad-file-stage');
+        box.append(stage);
+        viewer = mount(stage, { app: kind.app, open: (asked) => entry.open(asked), ...options, onSummary: say });
+        return handle;
+    }
+
+    say('Unpacking…');
+    const failed = (error) => { if (!gone) say(`Couldn't read this file: ${error.message}.`); };
+    if (kind.text) {
+        const body = el('pre', 'cad-file-text');
+        box.append(body);
+        entry.bytes().then((bytes) => {
+            if (gone) return;
+            const cut = bytes.length > TEXT_LIMIT;
+            body.textContent = new TextDecoder().decode(cut ? bytes.subarray(0, TEXT_LIMIT) : bytes);
+            const lines = body.textContent.split('\n').length;
+            say(cut ? `the first ${sizeText(TEXT_LIMIT)} of ${sizeText(bytes.length)}` : `${lines} line${lines === 1 ? '' : 's'}`);
+        }).catch(failed);
+        return handle;
+    }
+
+    const body = el('div', 'cad-file-image');
+    box.append(body);
+    const saved = kind.picture === 'saved';
+    (saved ? entry.open().then((drawing) => drawing.picture) : entry.bytes().then((bytes) => new Blob([bytes], { type: kind.picture })))
+        .then(async (picture) => {
+            if (gone) return;
+            if (!picture) throw new Error('it has no saved picture');
+            const image = el('img');
+            // An SVG can carry scripts. In an <img> they don't run, but a
+            // blob: address is this site's own, so opening the picture in a
+            // tab would run them here; a data: address can't be opened as a
+            // page.
+            if (kind.picture === 'image/svg+xml') {
+                const data = await dataAddress(picture);
+                if (gone) return;
+                image.src = data;
+            } else {
+                url = URL.createObjectURL(picture);
+                image.src = url;
+            }
+            image.alt = saved ? `The picture SolidWorks saved with ${entry.name}` : entry.name;
+            if (!saved) image.addEventListener('load', () => { if (!gone) say(`${image.naturalWidth} × ${image.naturalHeight}`); }, { once: true });
+            image.addEventListener('error', () => { if (!gone) say("Couldn't show this picture."); }, { once: true });
+            body.append(image);
+            say(saved ? "the drawing's saved picture" : '');
+        })
+        .catch(failed);
+    return handle;
+}
+
+const dataAddress = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+
+// Saves the file being previewed, unpacked from its archive, so it can be
+// opened in its own program.
+function saveButton(entry, icons) {
+    const save = el('button', 'cad-file-save');
+    save.type = 'button';
+    save.innerHTML = icons.files.download;
+    const label = `Download ${entry.name}`;
+    save.title = label;
+    save.setAttribute('aria-label', label);
+    save.addEventListener('click', async () => {
+        save.disabled = true;
+        save.title = label;
+        try {
+            // Saved as plain bytes, so a browser never opens it as a page.
+            const url = URL.createObjectURL(new Blob([await entry.bytes()], { type: 'application/octet-stream' }));
+            const link = Object.assign(document.createElement('a'), { href: url, download: entry.name });
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } catch (error) {
+            save.title = `Couldn't unpack ${entry.name}: ${error.message}`;
+        } finally {
+            save.disabled = false;
+        }
+    });
+    return save;
+}
+
+// Folders first, then files, each by name with numbers in order.
+const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+function foldersOf(entries) {
+    const root = { folders: new Map(), files: [] };
+    for (const entry of entries) {
+        let folder = root;
+        for (const part of entry.path.split('/').filter(Boolean).slice(0, -1)) {
+            if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), files: [] });
+            folder = folder.folders.get(part);
+        }
+        folder.files.push(entry);
+    }
+    return root;
+}
+
+/** Whether there is anything to show for an entry. */
+export const canPreview = (entry) => Boolean(kindOf(entry.name)) && !entry.encrypted;
+
+// Lists a collection (what unc.open gives for an archive) in `host` with a
+// preview under it, and shows the suggested file straight away. `options` go
+// to the viewer. Returns { summary, destroy() }.
+export function mountFiles(host, { entries, suggested }, options = {}) {
+    const icons = iconSet(options.icons);
+    host.classList.add('cad-root');
+    const box = el('div', 'cad-files');
+    const pane = el('div', 'cad-files-pane');
+    const status = el('p', 'cad-files-status');
+    const list = el('ul', 'cad-files-tree');
+    list.setAttribute('aria-label', 'Files');
+    const preview = el('div', 'cad-files-preview');
+    preview.hidden = true;
+    pane.append(status, list);
+    box.append(pane, preview);
+    host.replaceChildren(box);
+
+    let current = null;
+    let picked = null;
+    const rows = new Map();
+    function show(entry) {
+        picked?.classList.remove('is-selected');
+        picked?.removeAttribute('aria-current');
+        picked = rows.get(entry);
+        picked.classList.add('is-selected');
+        picked.setAttribute('aria-current', 'true');
+        current?.destroy();
+        preview.hidden = false;
+        current = previewEntry(preview, entry, options);
+    }
+
+    function render(folder, into, depth) {
+        for (const name of [...folder.folders.keys()].sort(byName)) {
+            const item = el('li', 'cad-files-node');
+            const details = el('details', 'cad-files-folder');
+            // Open the first two levels; deeper folders wait for a click.
+            details.open = depth < 2;
+            const head = el('summary', 'cad-files-row');
+            head.innerHTML = icons.files.folder;
+            head.append(el('span', 'cad-files-name', name));
+            const children = el('ul', 'cad-files-children');
+            details.append(head, children);
+            item.append(details);
+            into.append(item);
+            render(folder.folders.get(name), children, depth + 1);
+        }
+        for (const entry of folder.files.sort((a, b) => byName(a.name, b.name))) {
+            const item = el('li', 'cad-files-node');
+            const can = canPreview(entry);
+            const row = el(can ? 'button' : 'div', 'cad-files-row cad-files-file');
+            row.innerHTML = kindOf(entry.name)?.app ? icons.files.design : icons.files.file;
+            row.append(el('span', 'cad-files-name', entry.name));
+            if (can) {
+                row.type = 'button';
+                row.title = `Preview ${entry.name}`;
+                row.append(el('span', 'cad-files-tag', kindOf(entry.name).label || entry.format.label));
+                row.addEventListener('click', () => show(entry));
+                rows.set(entry, row);
+            } else if (entry.encrypted) {
+                row.append(el('span', 'cad-files-tag is-muted', 'encrypted'));
+            }
+            row.append(el('span', 'cad-files-size', sizeText(entry.size)));
+            item.append(row);
+            into.append(item);
+        }
+    }
+    render(foldersOf(entries), list, 0);
+
+    const count = entries.filter(canPreview).length;
+    status.textContent = !entries.length ? 'The archive is empty.' : count ? '' : 'Nothing in here this preview can show.';
+    status.hidden = !status.textContent;
+    // The assembly, or the one model, that the files are for.
+    if (suggested && rows.has(suggested)) show(suggested);
+
+    return {
+        summary: [
+            `${entries.length} file${entries.length === 1 ? '' : 's'}`,
+            sizeText(entries.reduce((sum, entry) => sum + entry.size, 0)),
+            count ? `${count} to preview` : 'nothing to preview',
+        ].join(' · '),
+        destroy() {
+            current?.destroy();
+            box.remove();
+        },
+    };
+}
