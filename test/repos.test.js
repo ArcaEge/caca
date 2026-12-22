@@ -136,6 +136,7 @@ describe('listing repos', () => {
     test('a repo that is missing, private or empty', async () => {
         await assert.rejects(fetchRepo(repoLink('github.com/o/r'), sites({})), /There's no repo there.*If it's private, download it as a zip/);
         await assert.rejects(fetchRepo(repoLink('github.com/o/r'), sites({ [`${TREE}/HEAD?recursive=1`]: [409] })), /That repo is empty/);
+        await assert.rejects(fetchRepo(repoLink('https://codeberg.org/o/r'), sites({ 'https://codeberg.org/api/v1/repos/o/r': { empty: true } })), /That repo is empty/);
         await assert.rejects(fetchRepo(repoLink('https://git.example.org/o/r.git'), { get: async () => null }), /Couldn't read that repo/);
     });
 
@@ -162,10 +163,10 @@ describe('listing repos', () => {
 
     test('Gitea and Forgejo: found out by asking, through the proxy, which can want a wait', async () => {
         const api = 'https://git.example.org/api/v1/repos/o/r';
-        const list = (number) => `${api}/git/trees/HEAD?recursive=true&per_page=1000&page=${number}`;
+        const list = (number) => `${api}/git/trees/trunk?recursive=true&per_page=1000&page=${number}`;
         const { asked, get } = sites({
-            [list(1)]: { truncated: true, tree: [blob('a.stl', 5000)] }, [list(2)]: { truncated: true, tree: [blob('b.stl', 6000)] }, [list(3)]: { truncated: false, tree: null },
-            [`${api}/raw/a.stl`]: note('a'), [`${api}/media/a.stl`]: text('solid'),
+            [api]: { default_branch: 'trunk', empty: false }, [list(1)]: { truncated: true, tree: [blob('a.stl', 5000)] }, [list(2)]: { truncated: true, tree: [blob('b.stl', 6000)] }, [list(3)]: { truncated: false, tree: null },
+            [`${api}/raw/a.stl?ref=trunk`]: note('a'), [`${api}/media/a.stl?ref=trunk`]: text('solid'),
         }, { closed: ['https://git.example.org'] });
         let busy = true;
         const repo = await fetchRepo(repoLink('git@git.example.org:o/r.git'), { get: async (url, options) => {
@@ -175,7 +176,7 @@ describe('listing repos', () => {
         assert.deepEqual(repo.files.map(({ path, size }) => [path, size]), [['a.stl', 5000], ['b.stl', 6000]]);
         assert.equal(await read(repo.files[0]), 'solid');
         // Once it is known to keep pages out, it isn't asked directly again.
-        assert.equal(asked.at(-1), `proxy ${api}/media/a.stl`);
+        assert.equal(asked.at(-1), `proxy ${api}/media/a.stl?ref=trunk`);
     });
 
     test("one address for files and folders, as Gitea's and Bitbucket's are", async () => {

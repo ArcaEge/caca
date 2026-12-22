@@ -107,11 +107,19 @@ const LISTERS = {
 
     async gitea({ site, project, ref, ask, say }) {
         const api = `${site}/api/v1/repos/${encoded(project)}`;
-        const at = (what) => (path) => `${api}/${what}/${encoded(path)}${ref === 'HEAD' ? '' : `?ref=${encodeURIComponent(ref)}`}`;
+        // The branch it shows by default, which isn't always the repo's own HEAD.
+        let branch = ref;
+        if (ref === 'HEAD') {
+            const about = await json(await ask(api));
+            if (about?.empty) throw new LinkError('That repo is empty.');
+            if (!about?.default_branch) return null;
+            branch = about.default_branch;
+        }
+        const at = (what) => (path) => `${api}/${what}/${encoded(path)}?ref=${encodeURIComponent(branch)}`;
         const entries = [];
         let more = true;
         for (let number = 1; more && entries.length < MOST; number++) {
-            const found = await json(await ask(`${api}/git/trees/${encodeURIComponent(ref)}?recursive=true&per_page=1000&page=${number}`));
+            const found = await json(await ask(`${api}/git/trees/${encodeURIComponent(branch)}?recursive=true&per_page=1000&page=${number}`));
             if (number === 1 && !Array.isArray(found?.tree)) return null;
             if (!found) throw new LinkError('The list of files broke off. Try again.');
             // (It says "truncated" on the last page too, and gives null for the
