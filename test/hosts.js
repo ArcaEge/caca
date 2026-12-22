@@ -17,11 +17,12 @@ const REPOS = [
     'https://gitlab.com/M4x__/rainbow-butterfly-snap-fit-case.git',
     'https://gitlab.com/open-la-deps/forks/equipment/PocketPCR',
     'https://bitbucket.org/terawattindustries/mendelmax-15-lm8uu/src/master/',
-    'https://codeberg.org/paulcobbaut/FreeCAD-Cups.git',
-    'https://codeberg.org/vanous/3dmodels/src/branch/master/PCB-plate',
+    'https://codeberg.org/buildacubesat-project/bac-structure.git',
+    'https://codeberg.org/LibrEars/modular-linear-experiment-stage',
     // Sites that people run themselves: Gitea, Forgejo and GitLab.
     'https://gitea.com/gitea/tea',
     'https://code.forgejo.org/forgejo/runner.git',
+    'https://code.forgejo.org/forgejo/runner/src/branch/main/internal',
     'https://gitlab.gnome.org/GNOME/gnome-calculator',
     'https://framagit.org/framasoft/framadate/framadate',
 ];

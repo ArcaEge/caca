@@ -389,6 +389,15 @@ describe('opening repos', () => {
         plain.close();
     });
 
+    test('a repo of many designs shows its readme', async () => {
+        const page = await visit();
+        await onGitHub(page, { 'a.SLDASM': words('?'), 'b.SLDASM': words('?'), 'parts/a.stl': stlBox([1, 2, 3]), 'README.md': words('# Many') });
+        await paste(page, 'https://github.com/o/r');
+        await page.locator('.markdown h1', { hasText: 'Many' }).waitFor();
+        assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'README.md');
+        await page.context().close();
+    });
+
     test('a very big repo', async () => {
         const page = await visit();
         const many = Object.fromEntries(Array.from({ length: 9000 }, (_, k) => [`parts/${k % 30}/bin ${k % 7}/part ${k}.stl`, stlBox([1, 2, 3])]));

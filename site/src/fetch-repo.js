@@ -111,12 +111,13 @@ const LISTERS = {
         let more = true;
         for (let number = 1; more && entries.length < MOST; number++) {
             const found = await json(await ask(`${api}/git/trees/${encodeURIComponent(ref)}?recursive=true&per_page=1000&page=${number}`));
-            if (!Array.isArray(found?.tree)) {
-                if (number === 1) return null;
-                throw new LinkError('The list of files broke off. Try again.');
-            }
-            entries.push(...found.tree);
-            more = Boolean(found.truncated) && found.tree.length > 0;
+            if (number === 1 && !Array.isArray(found?.tree)) return null;
+            if (!found) throw new LinkError('The list of files broke off. Try again.');
+            // (It says "truncated" on the last page too, and gives null for the
+            // tree on the page after.)
+            const some = found.tree || [];
+            entries.push(...some);
+            more = some.length > 0 && (found.total_count ? entries.length < found.total_count : Boolean(found.truncated));
             say(entries.length);
         }
         return {

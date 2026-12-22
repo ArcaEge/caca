@@ -92,6 +92,13 @@ async function anyText(entries) {
     return false;
 }
 
+// What to show of a repo straight away: the design it is for, or its readme. One
+// with several assemblies, say, is a library of them, and isn't for any.
+function firstOf({ entries, suggested }) {
+    const alone = suggested && entries.filter((entry) => entry.format?.tier === suggested.format.tier).length === 1;
+    return alone ? suggested : entries.find((entry) => /^readme(\.(md|markdown|txt))?$/i.test(entry.path)) ?? null;
+}
+
 // `repo` is what fetchRepo says of the files, for a repo's.
 async function show(files, signal, repo = null) {
     if (!files.length) throw new Error('There are no files in there.');
@@ -116,7 +123,7 @@ async function show(files, signal, repo = null) {
         shown = previewEntry(view, one, { ...options, onSummary: (text) => bar(one.name, text) });
         return;
     }
-    const list = mountFiles(view, found, options);
+    const list = mountFiles(view, repo ? { ...found, suggested: firstOf(found) } : found, options);
     resizable(view.querySelector('.cad-files'));
     shown = list;
     if (repo) {

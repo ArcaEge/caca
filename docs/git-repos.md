@@ -1,6 +1,6 @@
 # Git repos
 
-Paste a repo's address and caca lists its files. It asks the site for the list, not for the repo, so a big repo opens as fast as a small one, and a file is downloaded when it is opened.
+Paste a repo's address and caca lists its files. It asks the site for the list, not for the repo, so a big repo opens as fast as a small one, and a file is downloaded when it is opened. The one design a repo is for opens by itself. A repo of several shows its readme.
 
 ## Addresses
 

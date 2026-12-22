@@ -164,7 +164,7 @@ describe('listing repos', () => {
         const api = 'https://git.example.org/api/v1/repos/o/r';
         const list = (number) => `${api}/git/trees/HEAD?recursive=true&per_page=1000&page=${number}`;
         const { asked, get } = sites({
-            [list(1)]: { truncated: true, tree: [blob('a.stl', 5000)] }, [list(2)]: { truncated: false, tree: [blob('b.stl', 6000)] },
+            [list(1)]: { truncated: true, tree: [blob('a.stl', 5000)] }, [list(2)]: { truncated: true, tree: [blob('b.stl', 6000)] }, [list(3)]: { truncated: false, tree: null },
             [`${api}/media/a.stl`]: text('solid'),
         }, { closed: ['https://git.example.org'] });
         let busy = true;
