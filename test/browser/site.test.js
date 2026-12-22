@@ -93,11 +93,17 @@ describe('opening files', () => {
 
     test('a zip shows its files and the model it is for', async () => {
         const page = await visit();
-        await page.setInputFiles('#files', file('project.zip', zipOf({ 'cad/box.step': stepBox([10, 20, 30]), 'print/box.stl': stlBox([10, 20, 30]), 'readme.md': new TextEncoder().encode('# hi') })));
+        await page.setInputFiles('#files', file('project.zip', zipOf({ 'cad/box.step': stepBox([10, 20, 30]), 'print/box.stl': stlBox([10, 20, 30]), 'print/a part with quite a long name that does not fit.stl': stlBox([1, 2, 3]), 'readme.md': new TextEncoder().encode('# hi') })));
         await drawn(page);
         assert.equal(await page.locator('#file').textContent(), 'project.zip');
         assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'box.step');
         await picture(page, 'zip');
+        const list = await page.evaluate(() => {
+            const pane = document.querySelector('.cad-files-pane');
+            const row = document.querySelector('button.cad-files-row');
+            return { text: Number.parseFloat(getComputedStyle(row).fontSize), row: row.getBoundingClientRect().height, spills: pane.scrollWidth > pane.clientWidth };
+        });
+        assert.deepEqual(list, { text: 15.625, row: 30, spills: false });
         await page.context().close();
     });
 

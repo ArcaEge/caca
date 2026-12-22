@@ -180,13 +180,13 @@ a { color: inherit; text-underline-offset: 3px; }
 .view .cad-file-stage { flex: 1; min-height: 0; }
 .view .cad { height: 100%; border-top: 0; }
 .view .cad .cad-stage { flex: 1; height: auto; min-height: 0; }
-.view .cad-file .cad-file-text { flex: 1; max-height: none; font-size: 14px; }
+.view .cad-file .cad-file-text { flex: 1; max-height: none; }
 .view .cad-file .cad-file-image { flex: 1; align-items: center; min-height: 0; overflow: auto; background: var(--film); }
 .view .cad-file .cad-file-image img { max-height: 100%; background: #fff; }
 /* One file has its name in the bar already. */
 .view.is-one .cad-file-head { display: none; }
 
-.view .cad-files { display: grid; grid-template-columns: minmax(200px, 290px) minmax(0, 1fr); height: 100%; border-top: 0; }
+.view .cad-files { display: grid; grid-template-columns: minmax(250px, min(400px, 32%)) minmax(0, 1fr); height: 100%; border-top: 0; }
 .view .cad-files .cad-files-pane { max-height: none; border-right: 1px solid var(--line); }
 .view .cad-files .cad-files-preview { min-height: 0; }
 .view .cad-files:has(.cad-files-preview[hidden])::after { content: 'Pick a file to look at it.'; place-self: center; color: var(--ink-2); font-size: 19px; }

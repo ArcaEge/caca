@@ -735,30 +735,30 @@ html.cad-locked { overflow: hidden; }
 .cad-root .cad-files-pane {
     max-height: 260px;
     overflow: auto;
-    padding: 6px 0;
+    padding: calc(6 * var(--px)) 0;
     background: var(--cad-panel-solid);
 }
 
 .cad-root .cad-files-status {
-    margin: 6px 12px;
-    font-size: 13px;
+    margin: calc(6 * var(--px)) calc(12 * var(--px));
+    font-size: calc(13 * var(--px));
     color: var(--cad-ink-2);
 }
 .cad-root .cad-files-status[hidden] { display: none; }
 
 .cad-root .cad-files-tree,
 .cad-root .cad-files-children { list-style: none; margin: 0; padding: 0; }
-.cad-root .cad-files-children { padding-left: 18px; }
+.cad-root .cad-files-children { padding-left: calc(18 * var(--px)); }
 
 .cad-root .cad-files-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: calc(6 * var(--px));
     width: 100%;
-    min-height: 24px;
-    padding: 0 12px;
+    min-height: calc(24 * var(--px));
+    padding: 0 calc(12 * var(--px));
     font: inherit;
-    font-size: 12.5px;
+    font-size: calc(12.5 * var(--px));
     color: inherit;
     text-align: left;
     background: none;
@@ -767,35 +767,35 @@ html.cad-locked { overflow: hidden; }
 }
 .cad-root summary.cad-files-row { cursor: pointer; list-style: none; }
 .cad-root summary.cad-files-row::-webkit-details-marker { display: none; }
-.cad-root summary.cad-files-row::before { content: "\25B8"; width: 10px; color: var(--cad-ink-3); }
+.cad-root summary.cad-files-row::before { content: "\25B8"; width: calc(10 * var(--px)); color: var(--cad-ink-3); }
 .cad-root .cad-files-folder[open] > summary.cad-files-row::before { content: "\25BE"; }
-.cad-root .cad-files-row svg { flex-shrink: 0; }
+.cad-root .cad-files-row svg { flex-shrink: 0; width: calc(16 * var(--px)); height: calc(16 * var(--px)); }
 .cad-root button.cad-files-row { cursor: pointer; }
 .cad-root .cad-files-row:hover { background: var(--cad-hover); }
 .cad-root .cad-files-row:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: -2px; }
 .cad-root .cad-files-row.is-selected { background: var(--cad-pick); box-shadow: inset 2px 0 var(--cad-pick-line); }
 /* Files line up with the names of the folders beside them. */
-.cad-root .cad-files-file { padding-left: 28px; }
+.cad-root .cad-files-file { padding-left: calc(28 * var(--px)); }
 
 .cad-root .cad-files-name { overflow: hidden; text-overflow: ellipsis; }
 .cad-root .cad-files-tag {
-    padding: 0 6px;
-    font-size: 10.5px;
-    line-height: 16px;
+    padding: 0 calc(6 * var(--px));
+    font-size: calc(10.5 * var(--px));
+    line-height: calc(16 * var(--px));
     color: var(--cad-pick-line);
     border: 1px solid var(--cad-pick-line);
     border-radius: 8px;
 }
 .cad-root .cad-files-tag.is-muted { color: var(--cad-ink-3); border-color: var(--cad-line); }
-.cad-root .cad-files-size { margin-left: auto; padding-left: 12px; font-size: 11px; color: var(--cad-ink-3); }
+.cad-root .cad-files-size { margin-left: auto; padding-left: calc(12 * var(--px)); font-size: calc(11 * var(--px)); color: var(--cad-ink-3); }
 
 .cad-root .cad-files-preview[hidden] { display: none; }
 .cad-root .cad-file-head {
     display: flex;
     align-items: baseline;
-    gap: 10px;
-    padding: 6px 12px;
-    font-size: 12.5px;
+    gap: calc(10 * var(--px));
+    padding: calc(6 * var(--px)) calc(12 * var(--px));
+    font-size: calc(12.5 * var(--px));
     background: var(--cad-head);
     border-top: 1px solid var(--cad-line-soft);
 }
@@ -805,7 +805,7 @@ html.cad-locked { overflow: hidden; }
     margin-left: auto;
     align-self: center;
     display: inline-flex;
-    padding: 3px;
+    padding: calc(3 * var(--px));
     border: 0;
     border-radius: 4px;
     background: none;
@@ -818,7 +818,7 @@ html.cad-locked { overflow: hidden; }
 .cad-root .cad-file-image {
     display: flex;
     justify-content: center;
-    padding: 12px;
+    padding: calc(12 * var(--px));
     background: #fff;
 }
 
@@ -831,9 +831,9 @@ html.cad-locked { overflow: hidden; }
 .cad-root .cad-file-text {
     max-height: 440px;
     margin: 0;
-    padding: 10px 12px;
+    padding: calc(10 * var(--px)) calc(12 * var(--px));
     overflow: auto;
-    font-size: 12px;
+    font-size: calc(12 * var(--px));
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
