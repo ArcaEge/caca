@@ -275,8 +275,33 @@ describe('the viewer', () => {
         await properties.waitFor();
         assert.match(await properties.textContent(), /6,000\.00 mm³/);
         assert.match(await properties.textContent(), /10\.0 × 20\.0 × 30\.0 mm/);
+        // The face that is still selected is what it cuts along.
+        const section = page.locator('[data-cad-section-panel]');
         await page.keyboard.press('s');
-        await page.locator('[data-cad-section-panel]').waitFor();
+        await section.getByText('On the selected face').waitFor();
+        await page.keyboard.press('s');
+        await section.waitFor({ state: 'hidden' });
+        await page.mouse.click(stage.x + stage.width / 2, stage.y + stage.height / 2);
+        await page.getByRole('button', { name: 'Cut the model open along this face' }).click();
+        await section.getByText('On the selected face').waitFor();
+        await section.getByRole('slider').fill('400');
+        await section.getByText(/from the selected face/).waitFor();
+        await page.waitForTimeout(300);
+        await picture(page, 'section-face');
+        // The cut is hatched: along a line across it, light and dark take turns.
+        const turns = await page.evaluate(async () => {
+            const canvas = document.querySelector('.cad-stage > canvas');
+            document.querySelector('.cad-section-list')?.blur();
+            document.querySelector('[data-cad-section-panel] [title="Keep the other side"]').click();
+            document.querySelector('[data-cad-section-panel] [title="Keep the other side"]').click();
+            const copy = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d');
+            copy.drawImage(canvas, 0, 0);
+            const row = copy.getImageData(canvas.width * 0.46, canvas.height / 2, canvas.width * 0.08, 1).data;
+            const bright = Array.from({ length: row.length / 4 }, (_, k) => row[k * 4] + row[k * 4 + 1] + row[k * 4 + 2]);
+            const middle = (Math.min(...bright) + Math.max(...bright)) / 2;
+            return { crossings: bright.filter((v, k) => k && (v > middle) !== (bright[k - 1] > middle)).length, spread: Math.max(...bright) - Math.min(...bright) };
+        });
+        assert.ok(turns.crossings >= 4 && turns.spread > 60, `no hatching: ${JSON.stringify(turns)}`);
         await page.keyboard.press('o');
         await page.locator('[data-cad-overhang-panel]').waitFor();
         await picture(page, 'section-overhang');

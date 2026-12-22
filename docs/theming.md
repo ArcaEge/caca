@@ -29,7 +29,7 @@ The 3D view takes hex or `rgb()`:
 | `--cad-3d-body`, `--cad-3d-edge`, `--cad-3d-wire` | bodies with no colour of their own, edges, edges in wireframe |
 | `--cad-3d-sketch`, `--cad-3d-plane` | sketches and construction planes |
 | `--cad-3d-picked`, `--cad-3d-measured`, `--cad-3d-between` | the picked step's sketch, what is measured, the gap between two picks |
-| `--cad-3d-cut`, `--cad-3d-support`, `--cad-3d-contact` | a section's cut, overhangs, what rests on the plate |
+| `--cad-3d-cut`, `--cad-3d-support`, `--cad-3d-contact` | the outline of a section's cut, overhangs, what rests on the plate |
 | `--cad-3d-x`, `--cad-3d-y`, `--cad-3d-z`, `--cad-3d-origin`, `--cad-3d-origin-plane` | the axes and the origin |
 | `--cad-3d-grid`, `--cad-3d-grid-major` | the ground grid |
 | `--cad-3d-cube`, `--cad-3d-cube-rim`, `--cad-3d-cube-edge`, `--cad-3d-cube-text`, `--cad-3d-hover` | the view cube, and the part of it under the pointer |

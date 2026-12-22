@@ -9,6 +9,7 @@ import { markup } from './markup.js';
 import { bodyObject, centreOfMass, massOf, planeObject, planeQuad, sketchObject } from './objects.js';
 import { FUSION } from './programs.js';
 import { progressText } from './progress.js';
+import { cutFace } from './section.js';
 import { shading } from './shade.js';
 import { byNumber, describeCurve, grouped, lengthText, plain, vector } from './text.js';
 import { onScreen, themeOf } from './theme.js';
@@ -197,17 +198,21 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         let camera = orthographic;
         const halfFov = THREE.MathUtils.degToRad(perspective.fov) / 2;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        cleanups.push(() => { lights.dispose(); shade.dispose(); renderer.dispose(); renderer.forceContextLoss(); });
+        cleanups.push(() => { lights.dispose(); shade.dispose(); filling.dispose(); renderer.dispose(); renderer.forceContextLoss(); });
         renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         stage.prepend(renderer.domElement);
         const lights = light(three, renderer);
-        const shade = shading(renderer);
+        const filling = cutFace(three, paint);
+        const shade = shading(renderer, filling.patch);
         // The middle and size of what was last framed, which light goes by.
         const framed = new THREE.Sphere(new THREE.Vector3(), 1);
         three.add(perspective, orthographic);
 
         const controls = new OrbitControls(camera, renderer.domElement);
+        // How much of the design the view is high, at the point it turns about.
+        const viewHeight = () => (camera.isOrthographicCamera
+            ? (camera.top - camera.bottom) / camera.zoom : 2 * Math.tan(halfFov) * camera.position.distanceTo(controls.target));
         // The grid and the view cube follow the camera on every frame.
         const beforeRender = [];
         // Whether corners are darkened: not where bodies are seen through.
@@ -217,11 +222,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             beforeRender.forEach((step) => step());
             lights.aim(camera, framed.center, framed.radius);
             renderer.render(three, camera);
-            if (shaded()) {
-                const height = camera.isOrthographicCamera
-                    ? (camera.top - camera.bottom) / camera.zoom : 2 * Math.tan(halfFov) * camera.position.distanceTo(controls.target);
-                shade.draw(three, camera, Math.min(framed.radius * 0.09, height * 0.06));
-            }
+            if (shaded()) shade.draw(three, camera, Math.min(framed.radius * 0.09, viewHeight() * 0.06), cut.plane);
             afterRender.forEach((step) => step());
         };
         controls.addEventListener('change', render);
@@ -572,6 +573,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         const marks = new THREE.Group();
         model.add(marks);
         let picks = [];
+        const isFlat = (pick) => Boolean(pick?.triangles && pick.normal && (!pick.surface || pick.surface.kind === 'plane'));
 
         const toModel = (object) => new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(object.matrixWorld);
         const toScreen = (point, rect) => {
@@ -580,9 +582,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         };
 
         // How much of the design one pixel covers.
-        const pixelSize = (rect) => (camera.isOrthographicCamera
-            ? (camera.top - camera.bottom) / camera.zoom
-            : 2 * camera.position.distanceTo(controls.target) * Math.tan(halfFov)) / rect.height;
+        const pixelSize = (rect) => viewHeight() / rect.height;
 
         // The edge or sketch curve nearest the pointer on screen (within a
         // few pixels) that isn't behind a face, or its end point when the
@@ -621,8 +621,11 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             // The nearest one a face doesn't hide: a ray from the camera to
             // it must not meet a face well before it.
             near.sort((x, y) => x.gap - y.gap);
+            // On the cut's face, only edges that reach it are in sight.
+            const under = cut.plane && raycaster.intersectObjects(meshes, false).find(kept);
+            const seen = under && isInside(under) ? near.filter(({ point }) => Math.abs(cut.plane.distanceToPoint(point)) < perPixel * 6) : near;
             const sight = new THREE.Raycaster();
-            const hit = near.slice(0, 24).find(({ point }) => {
+            const hit = seen.slice(0, 24).find(({ point }) => {
                 const distance = point.distanceTo(camera.position);
                 if (camera.isOrthographicCamera) sight.set(point.clone().addScaledVector(view, -distance), view);
                 else sight.set(camera.position, point.clone().sub(camera.position).normalize());
@@ -658,8 +661,14 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             return pick;
         }
 
+        // Whether what is hit is the inside of a body, seen through a section:
+        // there the cut's own face is in front of it.
+        const isInside = ({ face: { normal }, object }) => Boolean(cut.plane)
+            && normal.clone().transformDirection(object.matrixWorld).dot(raycaster.ray.direction) > 0;
+
         function pickFace() {
             const hit = raycaster.intersectObjects(meshes, false).find(kept);
+            if (hit && isInside(hit)) return null;
             const starts = hit?.object.userData.faceStarts;
             if (!starts || !starts.length) return null;
             let face = 0;
@@ -804,6 +813,13 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             body.append(el('p', 'cad-dialog-note', picks.length === 1
                 ? 'Click something else to measure between them.'
                 : 'Click again to start over. Esc clears it.'));
+            if (picks.length === 1 && isFlat(picks[0])) {
+                const along = button('cad-tool cad-cut-here', 'Section along this face', 'Cut the model open along this face');
+                along.addEventListener('click', () => {
+                    if (cut.plane) { cutAlong(chosenFace()); drawSectionPanel(); render(); } else setSection(true);
+                });
+                body.append(along);
+            }
             panel.replaceChildren(head, body);
             panel.hidden = !picks.length;
             render();
@@ -1547,16 +1563,14 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
 
         // ---- display styles, section and overhang analysis, isolate ----
         // The body materials are patched once, the first time any of these
-        // is used: the cut side of a section is painted, and faces a
-        // printer would need supports for are tinted.
+        // is used: a section's cut gets its face, and faces a printer would
+        // need supports for are tinted.
         const uniforms = {
-            uSection: { value: 0 }, uCap: { value: new THREE.Color() },
             uSupport: { value: new THREE.Vector3() }, uContact: { value: new THREE.Vector3() },
             uOverhang: { value: 0 }, uOverhangCos: { value: Math.cos(THREE.MathUtils.degToRad(45)) },
             uBedY: { value: 0 }, uBedTolerance: { value: 0.02 },
         };
         function paintAnalysis() {
-            uniforms.uCap.value.set(colours.cut);
             for (const [uniform, name] of [['uSupport', 'support'], ['uContact', 'contact']]) {
                 const { r, g, b } = onScreen(colours[name]);
                 uniforms[uniform].value.set(r, g, b);
@@ -1566,17 +1580,18 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         const patched = new WeakSet();
         const edgesOf = (mesh) => mesh.parent ? mesh.parent.children.filter((c) => c.isLineSegments) : [];
         let style = 'edges';
-        shaded = () => !cut.plane && style !== 'xray' && style !== 'wireframe';
+        shaded = () => style !== 'xray' && style !== 'wireframe';
         function prepare(mesh) {
             const material = mesh.material;
             if (patched.has(material)) return;
             patched.add(material);
+            const nth = meshes.indexOf(mesh);
             material.userData.base = { transparent: material.transparent, opacity: material.opacity, depthWrite: material.depthWrite };
             material.onBeforeCompile = (shader) => {
                 Object.assign(shader.uniforms, uniforms);
                 shader.fragmentShader = shader.fragmentShader
                     .replace('#include <common>', `#include <common>
-uniform float uSection; uniform vec3 uCap; uniform float uOverhang; uniform float uOverhangCos;
+uniform float uOverhang; uniform float uOverhangCos;
 uniform float uBedY; uniform float uBedTolerance; uniform vec3 uSupport; uniform vec3 uContact;`)
                     .replace('#include <dithering_fragment>', `#include <dithering_fragment>
 if (uOverhang > 0.5 && gl_FrontFacing) {
@@ -1585,10 +1600,10 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
     float down = -worldNormal.y;
     if (down > 0.996 && worldPoint.y < uBedY + uBedTolerance) gl_FragColor.rgb = mix(gl_FragColor.rgb, uContact, 0.55);
     else if (down > uOverhangCos) gl_FragColor.rgb = mix(gl_FragColor.rgb, uSupport, 0.7);
-}
-if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
+}`);
+                filling.patch(shader, Boolean(cut.plane), nth);
             };
-            material.customProgramCacheKey = () => 'cad-analysis';
+            material.customProgramCacheKey = () => (cut.plane ? 'cad-cut' : 'cad-analysis');
             material.needsUpdate = true;
         }
         // Puts the current style, section and isolation on every body,
@@ -1735,7 +1750,8 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
 
         // Section analysis: a plane across one of the design's axes, or
         // along a flat face, a sketch or a construction plane, moved with a
-        // slider; the side past it is cut away and the cut painted.
+        // slider; the side past it is cut away and the cut
+        // filled in (section.js).
         const inspectMenu = tools.querySelector('[data-cad-inspect-menu]');
         const sectionPanel = host.querySelector('[data-cad-section-panel]');
         // What the cut runs along: a point and the direction it moves in,
@@ -1760,7 +1776,10 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
             else if (base.axis === undefined && at === 0) from += flip ? hair : -hair;
             local.normal.copy(base.normal).multiplyScalar(flip ? 1 : -1);
             local.constant = flip ? -from : from;
+            model.updateMatrixWorld(true);
             cut.plane.copy(local).applyMatrix4(model.matrixWorld);
+            const whole = style !== 'wireframe' ? meshes.filter((mesh) => isShown(mesh) && within(mesh)) : [];
+            filling.place(cut.plane, camera, viewHeight(), renderer, whole);
         }
         beforeRender.push(placeCut);
         // Where the bodies start and end along the base's normal, by their
@@ -1815,21 +1834,34 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 measureReach();
             }
         }
+        // The flat face that is selected, as something to cut along.
+        function chosenFace() {
+            const [pick] = picks;
+            if (picks.length !== 1 || !isFlat(pick)) return null;
+            return towardsViewer({ name: 'the selected face', point: pick.triangles[0].a.clone(), normal: pick.normal.clone() });
+        }
+        function cutAlong(base) {
+            setPicks([]);
+            setPicking(false);
+            setBase(base);
+        }
         const sectionItem = menuItem(inspectMenu, 'Section analysis', 'menuitemcheckbox', () => setSection(!cut.plane),
             'Cut the model open along a plane', icons.tools.section, 'S');
         function setSection(on) {
             if (on && !cut.plane) {
                 // Opened again, it is where it was left.
                 const first = !section.size;
+                const chosen = chosenFace();
                 if (!measureReach()) return;
                 section.at = first ? (section.low + section.high) / 2 : Math.min(section.high, Math.max(section.low, section.at));
                 cut.plane = new THREE.Plane();
                 renderer.localClippingEnabled = true;
+                if (chosen) cutAlong(chosen);
             } else if (!on) {
                 cut.plane = null;
+                filling.clear();
                 setPicking(false);
             }
-            uniforms.uSection.value = on ? 1 : 0;
             sectionItem.setAttribute('aria-checked', String(on));
             sectionPanel.hidden = !on;
             if (on) drawSectionPanel();
@@ -1902,7 +1934,8 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
         function pickSection(event, rect) {
             const ray = raycaster.ray;
             const found = [];
-            const hit = raycaster.intersectObjects(meshes, false).find(kept);
+            const first = raycaster.intersectObjects(meshes, false).find(kept);
+            const hit = first && !isInside(first) ? first : null;
             for (const base of cutBases) {
                 const { object, kind } = base;
                 if (!isShown(object) || !within(object)) continue;
@@ -1928,7 +1961,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
             if (named) base = planeOf(named.base);
             else if (hit) {
                 const face = pickFace();
-                if (face ? face.normal && (!face.surface || face.surface.kind === 'plane') : hit.face) {
+                if (face ? isFlat(face) : hit.face) {
                     const normal = face ? face.normal.clone() : hit.face.normal.clone().transformDirection(toModel(hit.object));
                     base = towardsViewer({ name: 'the picked face', point: model.worldToLocal(hit.point.clone()), normal });
                 } else said = 'That face is curved. Click a flat one.';
@@ -1971,8 +2004,9 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 render();
             };
             for (const axis of AXES) choice(axis.name, `Cut across the ${axis.name} axis`, base === axis && !section.picking, () => choose(axis));
-            choice('Pick', 'Cut along a flat face, sketch or plane you click', section.picking || (custom && !base.object), () => {
-                setPicking(!section.picking);
+            choice('Face', 'Cut along the selected flat face, or click a face, sketch or plane', section.picking || (custom && !base.object), () => {
+                const chosen = !section.picking && chosenFace();
+                if (chosen) cutAlong(chosen); else setPicking(!section.picking);
                 drawSectionPanel();
             });
             choice('Flip', 'Keep the other side', section.flip, (event) => {
@@ -2036,7 +2070,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 note.textContent = section.picking ? (section.said || 'Click a flat face, or a sketch or plane that is shown. Esc to cancel.')
                     : outside ? 'This is the outside of the design. Move the slider to cut into it.'
                         : nothing ? 'Everything is cut away here. Move the slider, or flip it.'
-                            : 'Cut faces are red. Measuring skips what is cut away.';
+                            : 'Cut faces are hatched. Measuring skips what is cut away.';
             };
             slider.addEventListener('input', () => {
                 section.at = section.low + (section.high - section.low) * (Number(slider.value) / 1000);
