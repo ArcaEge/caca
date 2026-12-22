@@ -30,7 +30,9 @@ It has no build step. A page can serve `viewer/src` as it is with an import map,
 - `file-list.js`: the draggable edge of the list of files
 - `files-plugin.js`: files from a picker or a drop as a unc plugin, so that together they behave like a zip's
 - `links.js`: a share link as the address its file downloads from
-- `fetch-link.js`: downloads it, straight from its site first and through the proxy if that fails
+- `fetch-link.js`: downloads it
+- `repos.js`, `fetch-repo.js`: a git repo's address, however it is written, and the list of its files. [git-repos.md](git-repos.md) says how
+- `reach.js`: gets an address straight from its site first, and through the proxy if that fails
 - `themes.css`: the themes
 
 Whatever is opened becomes one of unc's collections, even a single file, so there is one way through.

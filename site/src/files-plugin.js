@@ -3,20 +3,23 @@ import { listZip, unzipEntry } from '@arcaege/unc/kit';
 // Files someone picked or dropped, as a unc plugin: they become a collection
 // like an archive's, so an assembly finds its parts among them, and the one
 // they are for is suggested. unc.open({ kind: 'files', files }), where each is
-// { path, size, bytes() }. A zip among them opens like a folder.
+// { path, size, bytes() }. A zip among them opens like a folder. `remote` files
+// have still to be downloaded, so of theirs only small zips do, and `size` can
+// be null.
 
 const CLUTTER = /(^|\/)(__MACOSX\/|\.DS_Store$|\._[^/]*$|Thumbs\.db$|desktop\.ini$|\.git\/)/i;
 // Together, how much of the zips to unpack in the page.
 const ZIP_LIMIT = 256 * 1048576;
+const REMOTE_ZIP_LIMIT = 10 * 1048576;
 
 export const filesPlugin = {
     id: 'files',
     async open({ source }) {
         const entries = [];
-        let budget = ZIP_LIMIT;
+        let budget = source.files.some((file) => file.remote) ? REMOTE_ZIP_LIMIT : ZIP_LIMIT;
         for (const file of source.files) {
             if (CLUTTER.test(file.path)) continue;
-            if (/\.zip$/i.test(file.path) && file.size <= budget) {
+            if (/\.zip$/i.test(file.path) && file.size !== null && file.size <= budget) {
                 budget -= file.size;
                 try {
                     for (const [path, entry] of listZip(await file.bytes())) {

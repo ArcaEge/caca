@@ -29,6 +29,10 @@ before(async () => {
         // What a site does with a file only its members can have.
         else if (pathname.endsWith('/members.f3d')) response.writeHead(302, { ...headers, Location: 'page' }).end();
         else if (pathname.endsWith('/page')) response.writeHead(200, { ...headers, 'Content-Type': 'text/html' }).end('<p>hello');
+        // A repo, as Forgejo and Gitea have it.
+        else if (pathname === '/o/r') response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>o/r');
+        else if (pathname === '/api/v1/repos/o/r/git/trees/HEAD') response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ truncated: false, tree: [{ path: 'cad', type: 'tree', mode: '040000' }, { path: 'cad/box.stl', type: 'blob', mode: '100644', size: 684 }, { path: 'LICENSE', type: 'blob', mode: '100644', size: 20 }] }));
+        else if (pathname === '/api/v1/repos/o/r/media/LICENSE') response.writeHead(200, { 'Content-Type': 'text/plain' }).end('Do what you like.');
         else response.writeHead(404, headers).end();
     });
     filesPort = await listen(files);
@@ -300,6 +304,105 @@ describe('opening links', () => {
         }
         await paste(page, 'https://cad.onshape.com/documents/abc');
         await page.getByText('Export it as STEP and drop that in.').waitFor();
+        await page.context().close();
+    });
+});
+
+describe('opening repos', () => {
+    const paste = async (page, link) => { await page.fill('#link', link); await page.getByRole('button', { name: 'Open', exact: true }).click(); };
+    const names = (page) => page.locator('.cad-files-file .cad-files-name').allTextContents();
+    const blob = (path, body) => ({ path, type: 'blob', mode: '100644', size: body.length });
+    // A made-up repo on GitHub, answered for here.
+    async function onGitHub(page, files, { limited = false, truncated = false, submodules = 0 } = {}) {
+        const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-RateLimit-Remaining, X-RateLimit-Reset' };
+        const tree = [...Object.entries(files).map(([path, body]) => blob(path, body)), ...Array.from({ length: submodules }, (_, k) => ({ path: `sub${k}`, type: 'commit', mode: '160000' }))];
+        await page.route('https://api.github.com/**', (route) => (limited
+            ? route.fulfill({ status: 403, headers: { ...headers, 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': String(Math.round(Date.now() / 1000) + 595) }, json: {} })
+            : route.fulfill(route.request().url() === 'https://api.github.com/repos/o/r/git/trees/HEAD?recursive=1' ? { headers, json: { truncated, tree } } : { status: 404, headers, json: {} })));
+        await page.route('https://raw.githubusercontent.com/**', (route) => {
+            const body = files[decodeURIComponent(new URL(route.request().url()).pathname).replace('/o/r/HEAD/', '')];
+            return route.fulfill(body ? { headers, body: Buffer.from(body) } : { status: 404, headers });
+        });
+    }
+    const words = (text) => new TextEncoder().encode(text);
+    const FILES = { 'cad/box.step': stepBox([10, 20, 30]), 'cad/deep/er/box.stl': stlBox([1, 2, 3]), 'print/box.stl': stlBox([10, 20, 30]), 'readme.md': words('# Box\n\n![A box](cad/box.svg)'), 'cad/box.svg': words('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>') };
+
+    for (const link of ['https://github.com/o/r', 'https://github.com/o/r.git', 'git@github.com:o/r.git']) {
+        test(`${link} lists its files, and downloads only what is opened`, async () => {
+            const page = await visit();
+            await onGitHub(page, FILES, { submodules: 2 });
+            await paste(page, link);
+            // The one design in it opens by itself.
+            await drawn(page);
+            assert.equal(await page.locator('#file').textContent(), 'o/r');
+            assert.match(await summary(page), /^5 files · .+ to preview · 2 submodules left out$/);
+            assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'box.step');
+            const raw = () => page.asked.filter((url) => url.startsWith('https://raw.')).map((url) => url.split('/HEAD/')[1]);
+            assert.deepEqual(raw(), ['cad/box.step']);
+            await page.locator('.cad-files').getByText('readme.md').click();
+            await page.waitForFunction(() => document.querySelector('.markdown img[alt="A box"]')?.naturalWidth === 40);
+            assert.deepEqual(raw(), ['cad/box.step', 'readme.md', 'cad/box.svg']);
+            assert.deepEqual(page.asked.filter((url) => url.includes('/proxy')), []);
+            // The address opens it again.
+            assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('url'), link);
+            await page.locator('.cad-files').getByText('print', { exact: true }).waitFor();
+            await page.locator('.cad-files-file', { hasText: 'box.step' }).click();
+            await drawn(page);
+            // What was downloaded can be saved, after the preview has gone too.
+            const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download box.step' }).click()]);
+            assert.equal(saved.suggestedFilename(), 'box.step');
+            assert.deepEqual(page.wrong, []);
+            await picture(page, 'repo');
+            await page.context().close();
+        });
+    }
+
+    test('a site of its own, that keeps other pages out', async () => {
+        for (const link of [`http://127.0.0.1:${filesPort}/o/r`, `http://127.0.0.1:${filesPort}/o/r.git`]) {
+            const page = await visit();
+            await paste(page, link);
+            await page.locator('.cad-files').waitFor();
+            assert.deepEqual(await names(page), ['box.stl', 'LICENSE']);
+            await page.locator('.cad-files').getByText('LICENSE').click();
+            await page.locator('.cad-file-text', { hasText: 'Do what you like.' }).waitFor();
+            await page.context().close();
+        }
+    });
+
+    test('a repo that is not there, and one past the limit with no proxy', async () => {
+        const page = await visit();
+        await onGitHub(page, FILES);
+        await paste(page, 'https://github.com/o/none');
+        await page.getByText("There's no repo there, or not that branch or folder.").waitFor();
+        assert.equal(await page.locator('#status-link').getAttribute('href'), 'https://github.com/o/none');
+        await picture(page, 'repo-missing');
+        await page.context().close();
+
+        const plain = await createServer({ proxy: null });
+        const other = await visit(`http://127.0.0.1:${await listen(plain)}/`);
+        await onGitHub(other, FILES, { limited: true });
+        await other.route('https://codeload.github.com/**', (route) => route.abort());
+        await paste(other, 'https://github.com/o/r');
+        await other.getByText('Try again in 10 minutes, or download it as a zip and drop it here.').waitFor();
+        await other.context().close();
+        plain.closeAllConnections();
+        plain.close();
+    });
+
+    test('a very big repo', async () => {
+        const page = await visit();
+        const many = Object.fromEntries(Array.from({ length: 9000 }, (_, k) => [`parts/${k % 30}/bin ${k % 7}/part ${k}.stl`, stlBox([1, 2, 3])]));
+        await onGitHub(page, many, { truncated: true });
+        await paste(page, 'https://github.com/o/r');
+        const folder = page.locator('.cad-files-folder', { has: page.locator('summary', { hasText: /^bin 0$/ }) }).last();
+        await folder.waitFor();
+        assert.match(await summary(page), /^9000 files · .* · too many files to list them all, so paste a folder's address$/);
+        // What is in a closed folder waits until it is opened.
+        assert.ok(await page.locator('.cad-files-file').count() < 100);
+        await folder.locator('summary').click();
+        await folder.locator('.cad-files-file').first().click();
+        await drawn(page);
+        await picture(page, 'repo-big');
         await page.context().close();
     });
 });

@@ -10,7 +10,7 @@
 
 Cool Awesome CAD Audit tool: drop in a CAD file and look inside it, in your browser.
 
-It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, or from a link. You get the parts, the timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view. Files from your computer stay on it.
+It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, or from a link. Paste a git repo's address to look through the whole repo. You get the parts, the timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view. Files from your computer stay on it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/viewer-dark.png">

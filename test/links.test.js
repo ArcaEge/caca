@@ -9,6 +9,10 @@ const cases = [
     ['https://www.dropbox.com/scl/fi/x1/part.f3d?rlkey=k&dl=0', 'https://dl.dropboxusercontent.com/scl/fi/x1/part.f3d?rlkey=k', 'part.f3d'],
     ['https://drive.google.com/file/d/ID_1/view?usp=sharing', 'https://drive.usercontent.google.com/download?id=ID_1&export=download&confirm=t'],
     ['https://codeberg.org/o/r/src/branch/main/a.stl', 'https://codeberg.org/o/r/raw/branch/main/a.stl'],
+    // Sites that run what GitLab and Codeberg do.
+    ['https://git.example.org/g/p/-/blob/main/a.stl', 'https://git.example.org/api/v4/projects/g%2Fp/repository/files/a.stl/raw?ref=main', 'a.stl'],
+    ['https://git.example.org/o/r/src/tag/v1/parts/a.stl', 'https://git.example.org/o/r/raw/tag/v1/parts/a.stl'],
+    ['https://bitbucket.org/o/r/src/master/parts/a.stl', 'https://bitbucket.org/o/r/raw/master/parts/a.stl'],
     ['https://example.com/a.3mf?x=1', 'https://example.com/a.3mf?x=1'],
     // The rest of a site's pages are left as they are.
     ['https://github.com/o/r', 'https://github.com/o/r'],
@@ -23,6 +27,12 @@ for (const [link, url, name] of cases) {
         assert.equal(found.name, name);
     });
 }
+test('where a file is if Git LFS keeps it', () => {
+    assert.equal(directLink('https://github.com/o/r/blob/main/a.stl').lfs, 'https://media.githubusercontent.com/media/o/r/main/a.stl');
+    assert.equal(directLink('https://gitlab.com/g/p/-/blob/main/a.stl').lfs, 'https://gitlab.com/api/v4/projects/g%2Fp/repository/files/a.stl/raw?ref=main&lfs=true');
+    assert.equal(directLink('https://codeberg.org/o/r/src/branch/main/a.stl').lfs, 'https://codeberg.org/o/r/media/branch/main/a.stl');
+    assert.equal(directLink('https://example.com/a.stl').lfs, undefined);
+});
 test('links that are turned away', () => {
     assert.match(directLink('https://cad.onshape.com/documents/abc').refuse, /Export it as STEP/);
     for (const link of ['nonsense', 'javascript:alert(1)', 'file:///a.stl', 'http://localhost/a.stl', '']) assert.ok(directLink(link).refuse, link);

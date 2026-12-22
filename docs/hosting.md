@@ -38,7 +38,7 @@ npm run build
 
 The build asks GitHub who has contributed, for the start page. Set `GITHUB_TOKEN` if it gets no answer; without one the page leaves the names out.
 
-Nothing else is needed: no special headers, no rewrites. Links from sites that keep other pages out can't be opened there, and the page says to download the file instead.
+Nothing else is needed: no special headers, no rewrites. Links from sites that keep other pages out can't be opened there, and the page says to download the file instead. Repos on GitHub, GitLab and Bitbucket open without the proxy.
 
 ### GitHub Pages
 

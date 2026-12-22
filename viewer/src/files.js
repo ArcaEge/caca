@@ -6,7 +6,8 @@ import { mount } from './viewer.js';
 
 // Files that come together, such as an archive's: a list of them by folder,
 // and a preview of the picked one. An entry is one of unc's collection
-// entries: { path, name, size, encrypted, format, bytes(), open(options) }.
+// entries: { path, name, size, encrypted, format, bytes(), open(options) }. Its
+// size can be null, where the page doesn't know it yet.
 
 // Text is shown as it is, up to this much; past it, the start of it.
 const TEXT_LIMIT = 512 * 1024;
@@ -14,6 +15,9 @@ const TEXT_LIMIT = 512 * 1024;
 // it is no bigger than this.
 const UNKNOWN_LIMIT = 64 * 1024 * 1024;
 const UNKNOWN = { label: null, text: true, unknown: true };
+// With more files than this, a closed folder's are only put in the page when it
+// is opened.
+const MANY = 2000;
 const howShown = (entry) => kindOf(entry.name) || (entry.size <= UNKNOWN_LIMIT ? UNKNOWN : null);
 
 export function sizeText(bytes) {
@@ -60,7 +64,7 @@ export function previewEntry(host, entry, options = {}) {
         return handle;
     }
 
-    say('Unpacking…');
+    say(options.starting || 'Unpacking…');
     const failed = (error) => { if (!gone) say(`Couldn't read this file: ${error.message}.`); };
     if (kind.text) {
         const body = el('pre', 'cad-file-text');
@@ -198,7 +202,14 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
     let current = null;
     let picked = null;
     const rows = new Map();
+    // How to open each folder, by its path.
+    const folders = new Map();
     function show(entry) {
+        // Its row can be in a folder that isn't in the page yet.
+        if (!rows.has(entry)) {
+            const parts = entry.path.split('/').filter(Boolean).slice(0, -1);
+            parts.forEach((part, k) => folders.get(parts.slice(0, k + 1).join('/'))());
+        }
         picked?.classList.remove('is-selected');
         picked?.removeAttribute('aria-current');
         picked = rows.get(entry);
@@ -209,12 +220,12 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         current = previewEntry(preview, entry, options);
     }
 
-    function render(folder, into, depth) {
+    function render(folder, into, path) {
         for (const name of [...folder.folders.keys()].sort(byName)) {
             const item = el('li', 'cad-files-node');
             const details = el('details', 'cad-files-folder');
             // Open the first two levels; deeper folders wait for a click.
-            details.open = depth < 2;
+            details.open = path.length < 2;
             const head = el('summary', 'cad-files-row');
             head.innerHTML = icons.files.folder;
             head.append(el('span', 'cad-files-name', name));
@@ -222,7 +233,11 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
             details.append(head, children);
             item.append(details);
             into.append(item);
-            render(folder.folders.get(name), children, depth + 1);
+            const here = [...path, name];
+            const fill = () => { if (!children.firstChild) render(folder.folders.get(name), children, here); };
+            folders.set(here.join('/'), () => { fill(); details.open = true; });
+            if (details.open || entries.length <= MANY) fill();
+            else details.addEventListener('toggle', fill, { once: true });
         }
         for (const entry of folder.files.sort((a, b) => byName(a.name, b.name))) {
             const item = el('li', 'cad-files-node');
@@ -239,25 +254,26 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
             } else if (entry.encrypted) {
                 row.append(el('span', 'cad-files-tag is-muted', 'encrypted'));
             }
-            row.append(el('span', 'cad-files-size', sizeText(entry.size)));
+            if (entry.size !== null) row.append(el('span', 'cad-files-size', sizeText(entry.size)));
             item.append(row);
             into.append(item);
         }
     }
-    render(foldersOf(entries), list, 0);
+    render(foldersOf(entries), list, []);
 
     const count = entries.filter(canPreview).length;
     status.textContent = !entries.length ? 'The archive is empty.' : count ? '' : 'Nothing in here this preview can show.';
     status.hidden = !status.textContent;
     // The assembly, or the one model, that the files are for.
-    if (suggested && rows.has(suggested)) show(suggested);
+    if (suggested && !suggested.encrypted && howShown(suggested)) show(suggested);
 
+    const total = entries.reduce((sum, entry) => sum + entry.size, 0);
     return {
         summary: [
             `${entries.length} file${entries.length === 1 ? '' : 's'}`,
-            sizeText(entries.reduce((sum, entry) => sum + entry.size, 0)),
+            (total || !entries.some((entry) => entry.size === null)) && sizeText(total),
             count ? `${count} to preview` : 'nothing to preview',
-        ].join(' · '),
+        ].filter(Boolean).join(' · '),
         destroy() {
             current?.destroy();
             box.remove();

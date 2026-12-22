@@ -18,6 +18,7 @@ npm run build           # -> site/dist
 npm start               # the built site with the proxy
 npm test
 npm run test:browser    # needs `npx playwright install chromium` and a build
+node test/hosts.js      # opens real repos on real git sites; or run Hosts in the Actions tab
 ```
 
 ## Rules

@@ -4,7 +4,9 @@ import { resizable } from './file-list.js';
 import { renderText } from './text.js';
 import { canPreview, isText, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
+import { fetchRepo } from './fetch-repo.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
+import { repoLink } from './repos.js';
 import './theme-choice.js';
 
 const at = (id) => document.getElementById(id);
@@ -51,14 +53,15 @@ function bar(name, summary) {
     document.title = `${name} - caca`;
 }
 
-// A file from this computer is read, not unpacked, so its first step goes
-// unsaid.
+// The files as they were given are read or downloaded, not unpacked, so that
+// step goes unsaid, and a download is told who is waiting for it.
 function readPlainly(entry) {
-    const open = entry.open;
-    entry.open = (options = {}) => open({
-        ...options,
-        onProgress: (event) => { if (event.stage !== 'unpacking' || event.name !== entry.name) options.onProgress?.(event); },
-    });
+    const { open, bytes } = entry;
+    entry.open = (options = {}) => {
+        const onProgress = (event) => { if (event.stage !== 'unpacking' || event.name !== entry.name) options.onProgress?.(event); };
+        entry.bytes = () => bytes({ onProgress, signal: options.signal });
+        return open({ ...options, onProgress }).finally(() => { entry.bytes = bytes; });
+    };
 }
 
 // ---- opening ----
@@ -89,15 +92,18 @@ async function anyText(entries) {
     return false;
 }
 
-async function show(files, signal) {
+// `repo` is what fetchRepo says of the files, for a repo's.
+async function show(files, signal, repo = null) {
     if (!files.length) throw new Error('There are no files in there.');
     say('Reading…', { busy: true });
     const found = await unc.open({ kind: 'files', files }, { signal });
     const { entries } = found;
-    if (!entries.some(canPreview) && !(await anyText(entries))) {
+    // (Looking through a repo's would download them.)
+    if ((!repo || entries.length === 1) && !entries.some(canPreview) && !(await anyText(entries))) {
         throw new Error(entries.length === 1 ? `caca can't preview ${entries[0].name}.` : "There's nothing in there caca can preview.");
     }
-    entries.filter((entry) => files.some((file) => file.path === entry.path)).forEach(readPlainly);
+    const given = new Set(files.map((file) => file.path));
+    entries.filter((entry) => given.has(entry.path)).forEach(readPlainly);
     say('');
     start.hidden = true;
     view.hidden = false;
@@ -113,6 +119,10 @@ async function show(files, signal) {
     const list = mountFiles(view, found, options);
     resizable(view.querySelector('.cad-files'));
     shown = list;
+    if (repo) {
+        bar(repo.title, [list.summary, repo.note].filter(Boolean).join(' · '));
+        return;
+    }
     // Everything dropped together shares a folder or an archive's name.
     const top = entries[0].path.split('/')[0];
     bar(entries.every((entry) => entry.path.startsWith(`${top}/`)) ? top : `${entries.length} files`, list.summary);
@@ -123,6 +133,20 @@ const openFiles = (files, { remember = true } = {}) => {
     return begin(async (signal) => show(await files, signal));
 };
 
+// What a link is for: a file, or a repo's files. An address that only might be a
+// repo's is tried as a file's first.
+async function fetchAny(text, options) {
+    const repo = repoLink(text);
+    if (repo?.sure) return fetchRepo(repo, options);
+    try {
+        const { name, bytes } = await fetchLink(text, options);
+        return { files: [{ path: name, size: bytes.length, bytes: async () => bytes }] };
+    } catch (error) {
+        if (!repo || options.signal.aborted) throw error;
+        return fetchRepo(repo, options).catch((reason) => { throw options.signal.aborted ? reason : error; });
+    }
+}
+
 // A link is kept in the address after the #, which no server is sent, so that
 // it can be shared.
 function openLink(text, { remember = true } = {}) {
@@ -130,9 +154,14 @@ function openLink(text, { remember = true } = {}) {
     if (remember) history.pushState(null, '', `#url=${encodeURIComponent(text.trim())}`);
     begin(async (signal) => {
         at('link').value = text.trim();
-        say('Downloading…', { busy: true });
-        const { name, bytes } = await fetchLink(text, { signal, onProgress: (event) => { if (!signal.aborted) say(progressText(event), { busy: true }); } });
-        await show([{ path: name, size: bytes.length, bytes: async () => bytes }], signal);
+        const busy = (words) => { if (!signal.aborted) say(words, { busy: true }); };
+        busy(repoLink(text)?.sure ? 'Listing the files…' : 'Downloading…');
+        const found = await fetchAny(text, {
+            signal,
+            onProgress: (event) => busy(progressText(event)),
+            onCount: (count) => busy(`Listing the files (${count.toLocaleString()} so far)…`),
+        });
+        await show(found.files, signal, found.title ? found : null);
     });
 }
 
@@ -189,7 +218,7 @@ addEventListener('paste', (event) => {
     const { files } = event.clipboardData;
     const text = event.clipboardData.getData('text/plain').trim();
     if (files.length) openFiles(fromPicker(files));
-    else if (/^https?:\/\/\S+$/i.test(text)) openLink(text);
+    else if (/^https?:\/\/\S+$/i.test(text) || (/^\S+$/.test(text) && repoLink(text)?.sure)) openLink(text);
 });
 
 fromAddress();

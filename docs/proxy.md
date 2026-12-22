@@ -1,6 +1,6 @@
 # The link proxy
 
-Browsers stop a page from reading another site's files unless that site allows it, and many don't. So caca asks the site itself first, and if that fails, asks its own server for `GET /proxy?url=…`.
+Browsers stop a page from reading another site's files unless that site allows it, and many don't. So caca asks the site itself first, and if that fails, asks its own server for `GET /proxy?url=…`. Git repos on such a site are listed and read the same way, one request at a time, waiting when the limits below are reached.
 
 It is only for that. It fetches whatever address a stranger types, from inside your network, so what it refuses matters more than what it does. `test/proxy.test.js` has a case for each of these; add one with anything you change.
 

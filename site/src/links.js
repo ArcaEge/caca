@@ -1,8 +1,9 @@
 // A pasted link as the address its file downloads from. Sites show a file on a
 // page of theirs, and often keep the file itself at another address.
 //
-// Gives { url, name } (name only where the link says it better than its
-// address does), or { refuse } with what to say.
+// Gives { url, name, lfs } (name only where the link says it better than its
+// address does, and lfs, where the file is if Git LFS keeps it), or { refuse }
+// with what to say. A repo's address is for repos.js.
 
 const last = (path) => decodeURIComponent(path.split('/').filter(Boolean).pop() || '');
 
@@ -22,16 +23,19 @@ export function directLink(text) {
     }
     // github.com/owner/repo/blob/branch/path
     if (host === 'github.com' && ['blob', 'raw'].includes(parts[2])) {
-        return { url: `https://raw.githubusercontent.com/${[...parts.slice(0, 2), ...parts.slice(3)].join('/')}` };
+        const file = [...parts.slice(0, 2), ...parts.slice(3)].join('/');
+        return { url: `https://raw.githubusercontent.com/${file}`, lfs: `https://media.githubusercontent.com/media/${file}` };
     }
-    // gitlab.com/group/project/-/blob/branch/path. Its raw page can't be read
-    // by another site's page; its API can.
+    // gitlab.com/group/project/-/blob/branch/path, on any site that runs
+    // GitLab. Its raw page can't be read by another site's page; its API can.
     const dash = parts.indexOf('-');
-    if (host === 'gitlab.com' && dash > 0 && ['blob', 'raw'].includes(parts[dash + 1])) {
+    if (dash > 1 && ['blob', 'raw'].includes(parts[dash + 1])) {
         const project = encodeURIComponent(parts.slice(0, dash).map(decodeURIComponent).join('/'));
         const file = parts.slice(dash + 3).map(decodeURIComponent).join('/');
+        const url = `${link.origin.replace('://www.', '://')}/api/v4/projects/${project}/repository/files/${encodeURIComponent(file)}/raw?ref=${parts[dash + 2]}`;
         return {
-            url: `https://gitlab.com/api/v4/projects/${project}/repository/files/${encodeURIComponent(file)}/raw?ref=${parts[dash + 2]}`,
+            url,
+            lfs: `${url}&lfs=true`,
             name: last(file.split('/').map(encodeURIComponent).join('/')),
         };
     }
@@ -46,9 +50,15 @@ export function directLink(text) {
         const id = parts[0] === 'file' && parts[1] === 'd' ? parts[2] : link.searchParams.get('id');
         if (id) return { url: `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t` };
     }
-    // codeberg.org/owner/repo/src/branch/name/path
-    if (host === 'codeberg.org' && parts[2] === 'src') {
-        return { url: `https://codeberg.org/${[...parts.slice(0, 2), 'raw', ...parts.slice(3)].join('/')}` };
+    // codeberg.org/owner/repo/src/branch/name/path, on any site that runs
+    // Forgejo or Gitea.
+    if (parts[2] === 'src' && ['branch', 'tag', 'commit'].includes(parts[3]) && parts.length > 5) {
+        const at = (what) => `${link.origin}/${[...parts.slice(0, 2), what, ...parts.slice(3)].join('/')}`;
+        return { url: at('raw'), lfs: at('media') };
+    }
+    // bitbucket.org/workspace/repo/src/branch/path
+    if (host === 'bitbucket.org' && parts[2] === 'src' && parts.length > 4) {
+        return { url: `https://bitbucket.org/${[...parts.slice(0, 2), 'raw', ...parts.slice(3)].join('/')}` };
     }
     return { url: link.href };
 }

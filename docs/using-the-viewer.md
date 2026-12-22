@@ -49,6 +49,8 @@ line.textContent = list.summary;
 
 It takes any of unc's collections and passes `options` to the viewer. `previewEntry(element, entry, options)` shows one entry by itself: a design, text or a picture. A file of any other kind is shown if it turns out to be text (`isText(entry)` says so ahead). Text is shown as it is. To show some of it another way, pass `renderText(entry, text)`, which gives an element to put in its place, or null. caca's own site lays out Markdown and colours code this way, in `site/src/text.js`.
 
+An entry's `size` can be `null` if you don't know it, and `bytes()` can download the file: it is only called when someone opens it, or something that needs it. caca's own site lists git repos this way.
+
 `canPreview(entry)` and `kindOf(name)` say whether there is anything to show.
 
 ## With no bundler
