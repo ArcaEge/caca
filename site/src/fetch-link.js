@@ -1,0 +1,61 @@
+import { download } from '@arcaege/unc/kit';
+import { kindOf } from '@arcaege/caca';
+import { addressName, directLink, dispositionName } from './links.js';
+
+// Downloads the file a link is for. First straight from its site, then, where
+// that site keeps other pages out, through this site's own server if it has
+// the proxy (docs/proxy.md).
+
+// An error whose message is the whole thing to say. `link` offers the link
+// itself as the way on.
+export class LinkError extends Error {
+    constructor(message, { link = null } = {}) {
+        super(message);
+        this.link = link;
+    }
+}
+
+const PAGE = "That link opens a web page, not a file. Paste the file's own download link.";
+const previewable = (name) => Boolean(name) && (Boolean(kindOf(name)) || /\.zip$/i.test(name));
+
+// The proxy marks its answers, so that a host with no proxy (which answers
+// with a page or a 404) isn't taken for one.
+async function askProxy(url, signal) {
+    const response = await fetch(`proxy?url=${encodeURIComponent(url)}`, { signal }).catch((error) => { if (signal?.aborted) throw error; return null; });
+    if (!response?.headers.has('X-Caca-Proxy')) return null;
+    if (!response.ok) throw new LinkError((await response.json().catch(() => ({}))).error || "The server couldn't fetch that link.", { link: url });
+    return response;
+}
+
+// { name, bytes } for a pasted link.
+export async function fetchLink(text, { signal, onProgress } = {}) {
+    const direct = directLink(text);
+    if (direct.refuse) throw new LinkError(direct.refuse);
+
+    async function get(url) {
+        // A page can't tell why a site kept it out, or whether the site is
+        // there at all: every such failure is the same error.
+        let response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch((error) => { if (signal?.aborted) throw error; return null; });
+        response ??= await askProxy(url, signal);
+        if (!response) throw new LinkError("This site doesn't let other pages download its files. Download it, then drop it here.", { link: text });
+        if (!response.ok) {
+            throw new LinkError(response.status === 404 ? "There's no file at that link." : `The site wouldn't give that file (${response.status}).`, { link: text });
+        }
+        const sent = response.headers.get('X-File-Name');
+        const name = [direct.name, sent && decodeURIComponent(sent), dispositionName(response.headers.get('Content-Disposition')), addressName(response.url.includes('/proxy?') ? url : response.url), addressName(url)].find(previewable);
+        if (!name) {
+            await response.body?.cancel();
+            const page = /^text\/html/i.test(response.headers.get('Content-Type') || '');
+            throw new LinkError(page ? PAGE : "Can't tell what kind of file that is. Download it, then drop it here.", { link: text });
+        }
+        return { name, buffer: await download(url, onProgress, { signal, fetch: async () => response }) };
+    }
+
+    let { name, buffer } = await get(direct.url);
+    // A big file on GitHub can be only a note saying where it is kept.
+    const raw = new URL(direct.url);
+    if (raw.hostname === 'raw.githubusercontent.com' && buffer.byteLength < 1024 && new TextDecoder().decode(buffer).startsWith('version https://git-lfs')) {
+        ({ name, buffer } = await get(`https://media.githubusercontent.com/media${raw.pathname}`));
+    }
+    return { name, bytes: new Uint8Array(buffer) };
+}

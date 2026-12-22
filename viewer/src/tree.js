@@ -2,6 +2,7 @@ import { button, el } from './dom.js';
 
 // The rows of the parts list, drawn with a set of icons.
 export function treeEntries(icons) {
+    // One entry: a caret when it has children, a switch when it can
     // be shown and hidden, its icon and its name. Returns the entry and the list
     // its children go in.
     function entry({ label, icon, object = null, onChange = null, onSelect = null, selectTitle = null, open = true, off = false, offTitle = '', note = null }) {
@@ -57,6 +58,7 @@ export function treeEntries(icons) {
     function setLeaf(node) {
         node.item.classList.add('is-leaf');
         return node;
+    }
 
     return { entry, setLeaf };
 }

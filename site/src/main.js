@@ -1,0 +1,183 @@
+import './style.css';
+import { createUnc } from '@arcaege/unc';
+import { canPreview, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
+import { fetchLink } from './fetch-link.js';
+import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
+import './theme-choice.js';
+
+const at = (id) => document.getElementById(id);
+const start = at('start');
+const view = at('view');
+const statusRow = at('status');
+const statusLink = at('status-link');
+
+const unc = createUnc({ plugins: [filesPlugin], occtBase: new URL('occt/', document.baseURI).href });
+
+let shown = null;
+let opening = null;
+
+// ---- what the start page says ----
+
+function say(text, { error = false, link = null, busy = false } = {}) {
+    statusRow.hidden = !text;
+    statusRow.classList.toggle('is-error', error);
+    showText(at('status-text'), text);
+    statusLink.hidden = !link;
+    if (link) statusLink.href = link;
+    at('cancel').hidden = !busy;
+}
+
+function showStart() {
+    opening?.abort();
+    opening = null;
+    shown?.destroy();
+    shown = null;
+    view.hidden = true;
+    start.hidden = false;
+    for (const id of ['file', 'summary', 'another']) at(id).hidden = true;
+    document.title = 'caca';
+    say('');
+}
+
+function bar(name, summary) {
+    at('file').textContent = name;
+    at('file').title = name;
+    at('summary').textContent = summary;
+    at('file').hidden = false;
+    at('summary').hidden = !summary;
+    at('another').hidden = false;
+    document.title = `${name} - caca`;
+}
+
+// A file from this computer is read, not unpacked, so its first step goes
+// unsaid.
+function readPlainly(entry) {
+    const open = entry.open;
+    entry.open = (options = {}) => open({
+        ...options,
+        onProgress: (event) => { if (event.stage !== 'unpacking' || event.name !== entry.name) options.onProgress?.(event); },
+    });
+}
+
+// ---- opening ----
+
+// Runs `work(signal)` as the one opening under way, and says what went wrong
+// on the start page.
+async function begin(work) {
+    showStart();
+    const mine = new AbortController();
+    opening = mine;
+    try {
+        await work(mine.signal);
+    } catch (error) {
+        if (mine.signal.aborted) return;
+        console.error(error);
+        say(/[.!?]$/.test(error.message) ? error.message : `Couldn't open that: ${error.message}.`, { error: true, link: error.link });
+    } finally {
+        if (opening === mine) opening = null;
+    }
+}
+
+async function show(files, signal) {
+    if (!files.length) throw new Error('There are no files in there.');
+    say('Reading…', { busy: true });
+    const found = await unc.open({ kind: 'files', files }, { signal });
+    const { entries } = found;
+    if (!entries.some(canPreview)) {
+        throw new Error(entries.length === 1 ? `caca can't preview ${entries[0].name}.` : "There's nothing in there caca can preview.");
+    }
+    entries.filter((entry) => files.some((file) => file.path === entry.path)).forEach(readPlainly);
+    say('');
+    start.hidden = true;
+    view.hidden = false;
+    // Already the whole page, so no full-page button.
+    const options = { fullPage: false, starting: 'Opening…' };
+    const one = entries.length === 1 ? entries[0] : null;
+    view.classList.toggle('is-one', Boolean(one));
+    if (one) {
+        bar(one.name, '');
+        shown = previewEntry(view, one, { ...options, onSummary: (text) => bar(one.name, text) });
+        return;
+    }
+    const list = mountFiles(view, found, options);
+    shown = list;
+    // Everything dropped together shares a folder or an archive's name.
+    const top = entries[0].path.split('/')[0];
+    bar(entries.every((entry) => entry.path.startsWith(`${top}/`)) ? top : `${entries.length} files`, list.summary);
+}
+
+const openFiles = (files, { remember = true } = {}) => {
+    if (remember && location.hash) history.pushState(null, '', location.pathname + location.search);
+    return begin(async (signal) => show(await files, signal));
+};
+
+// A link is kept in the address after the #, which no server is sent, so that
+// it can be shared.
+function openLink(text, { remember = true } = {}) {
+    if (!text.trim()) { at('link').focus(); return; }
+    if (remember) history.pushState(null, '', `#url=${encodeURIComponent(text.trim())}`);
+    begin(async (signal) => {
+        at('link').value = text.trim();
+        say('Downloading…', { busy: true });
+        const { name, bytes } = await fetchLink(text, { signal, onProgress: (event) => { if (!signal.aborted) say(progressText(event), { busy: true }); } });
+        await show([{ path: name, size: bytes.length, bytes: async () => bytes }], signal);
+    });
+}
+
+function fromAddress() {
+    const link = new URLSearchParams(location.hash.slice(1)).get('url');
+    if (link) openLink(link, { remember: false }); else showStart();
+}
+addEventListener('popstate', fromAddress);
+
+// ---- the ways in ----
+
+for (const [button, input] of [['pick', 'files'], ['pick-folder', 'folder']]) {
+    at(button).addEventListener('click', () => at(input).click());
+    at(input).addEventListener('change', () => {
+        const files = fromPicker(at(input).files);
+        at(input).value = '';
+        if (files.length) openFiles(files);
+    });
+}
+at('link-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    openLink(at('link').value);
+});
+at('cancel').addEventListener('click', () => { history.replaceState(null, '', location.pathname + location.search); showStart(); });
+at('another').addEventListener('click', () => {
+    if (location.hash) history.pushState(null, '', location.pathname + location.search);
+    showStart();
+    at('pick').focus();
+});
+
+const holdsFiles = (event) => [...(event.dataTransfer?.types || [])].some((type) => type === 'Files' || type === 'text/uri-list');
+let depth = 0;
+const dragging = (on) => {
+    document.body.classList.toggle('is-dragging', on);
+    at('over').hidden = !on || !start.hidden;
+    if (!on) depth = 0;
+};
+addEventListener('dragenter', (event) => { if (holdsFiles(event)) { depth++; dragging(true); } });
+addEventListener('dragleave', (event) => { if (holdsFiles(event) && --depth <= 0) dragging(false); });
+addEventListener('dragover', (event) => {
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+});
+addEventListener('drop', (event) => {
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    dragging(false);
+    if (event.dataTransfer.types.includes('Files')) openFiles(fromDrop(event.dataTransfer));
+    else openLink(event.dataTransfer.getData('text/uri-list').split('\n').find((line) => line && !line.startsWith('#')) || '');
+});
+addEventListener('paste', (event) => {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    const { files } = event.clipboardData;
+    const text = event.clipboardData.getData('text/plain').trim();
+    if (files.length) openFiles(fromPicker(files));
+    else if (/^https?:\/\/\S+$/i.test(text)) openLink(text);
+});
+
+fromAddress();

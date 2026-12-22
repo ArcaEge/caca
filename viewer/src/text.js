@@ -3,7 +3,6 @@ import { measure } from '@arcaege/unc';
 
 // Numbers as text, and picks in the plain numbers unc measures.
 
-
 // Thousands with commas, as the Properties panel shows them.
 export function grouped(value, digits) {
     return value.toLocaleString('en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -43,4 +42,3 @@ export function lengthText(centimetres) {
 export function byNumber(a, b) {
     return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true });
 }
-

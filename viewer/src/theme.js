@@ -1,35 +1,81 @@
-// The colours in the 3D view. The ones that depend on the page come from the
-// CSS variables named here, set on the viewer or anything around it; the
-// panels' own colours are in viewer.css.
+import * as THREE from 'three';
 
-export const BODY = 0xa0a0a0;
-export const EDGE = 0x1b1f24;
-export const PLANE = 0xf2a93b;
-export const BETWEEN = 0xff3d7f;
-// The inside of a body cut by a section.
-export const CAP = 0xd9534f;
-// The axes, shared by the grid, the origin and the view cube.
-export const AXIS_X = 0xe0383e;
-export const AXIS_Y = 0x2ea043;
-export const AXIS_Z = 0x2f6fe0;
-
-const FROM_PAGE = {
+// The colours in the 3D view. Each is a CSS variable, set on the viewer or
+// anything around it, so a page themes the view with the same stylesheet as
+// everything else; the panels' own colours are in viewer.css. Values are hex or
+// rgb(). docs/theming.md lists them all.
+const VARIABLES = {
+    // A body whose file gives it no colour, and every body's edges.
+    body: ['--cad-3d-body', '#a0a0a0'],
+    edge: ['--cad-3d-edge', '#1b1f24'],
     // Edges with no faces behind them (wireframe).
     wire: ['--cad-3d-wire', '#dce9f7'],
     sketch: ['--cad-3d-sketch', '#2a7fd4'],
+    plane: ['--cad-3d-plane', '#f2a93b'],
     // The sketch a picked step is about.
     picked: ['--cad-3d-picked', '#ff8a00'],
     measured: ['--cad-3d-measured', '#18b4ff'],
-    accent: ['--cad-3d-hover', '#4aa3e8'],
+    between: ['--cad-3d-between', '#ff3d7f'],
+    // The inside of a body cut by a section.
+    cut: ['--cad-3d-cut', '#d9534f'],
+    // Overhangs: what needs support, and what rests on the plate.
+    support: ['--cad-3d-support', '#ed3329'],
+    contact: ['--cad-3d-contact', '#2e73e6'],
+    // The axes, shared by the grid, the origin and the view cube.
+    x: ['--cad-3d-x', '#e0383e'],
+    y: ['--cad-3d-y', '#2ea043'],
+    z: ['--cad-3d-z', '#2f6fe0'],
+    origin: ['--cad-3d-origin', '#f2a33a'],
+    originPlane: ['--cad-3d-origin-plane', '#e0a030'],
     grid: ['--cad-3d-grid', '#34485d'],
     gridMajor: ['--cad-3d-grid-major', '#46607a'],
     cube: ['--cad-3d-cube', '#d9dee4'],
     cubeRim: ['--cad-3d-cube-rim', '#b9c1ca'],
     cubeEdge: ['--cad-3d-cube-edge', '#7d8792'],
     cubeText: ['--cad-3d-cube-text', '#3b4148'],
+    hover: ['--cad-3d-hover', '#4aa3e8'],
 };
 
-export function palette(element) {
+function read(element) {
     const style = getComputedStyle(element);
-    return Object.fromEntries(Object.entries(FROM_PAGE).map(([name, [variable, otherwise]]) => [name, style.getPropertyValue(variable).trim() || otherwise]));
+    return Object.fromEntries(Object.entries(VARIABLES).map(([name, [variable, otherwise]]) => [name, style.getPropertyValue(variable).trim() || otherwise]));
 }
+
+// The colours at `element` now. `paint(material, name)` gives a material one
+// of them, and `watch(changed)` keeps the colours up with the page: when its
+// theme changes, `repaint(scene)` puts the new ones on what was painted.
+export function themeOf(element) {
+    const colours = read(element);
+    return {
+        colours,
+        paint(material, name) {
+            material.userData.theme = name;
+            material.color.set(colours[name]);
+            return material;
+        },
+        repaint(scene) {
+            scene.traverse(({ material }) => {
+                for (const one of [material].flat()) if (one?.userData.theme) one.color.set(colours[one.userData.theme]);
+            });
+        },
+        // The system's light or dark setting, or a class, attribute or style
+        // on the page, its body or anything the viewer is in.
+        watch(changed, signal) {
+            let last = JSON.stringify(colours);
+            const check = () => {
+                const now = read(element);
+                if (JSON.stringify(now) === last) return;
+                last = JSON.stringify(now);
+                Object.assign(colours, now);
+                changed();
+            };
+            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', check, { signal });
+            const observer = new MutationObserver(check);
+            for (let node = element; node?.nodeType === 1; node = node.parentElement) observer.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+            signal.addEventListener('abort', () => observer.disconnect());
+        },
+    };
+}
+
+// A colour as the numbers a shader puts on screen.
+export const onScreen = (colour) => new THREE.Color(colour).getRGB({}, THREE.SRGBColorSpace);

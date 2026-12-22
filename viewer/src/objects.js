@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { measure } from '@arcaege/unc';
 import { vector } from './text.js';
-import { BODY, EDGE, PLANE } from './theme.js';
 
 // What unc gives, as three.js objects.
 
@@ -31,15 +30,16 @@ export function centreOfMass(object) {
     return closed && volume > 0 ? sum.divideScalar(volume) : box.getCenter(new THREE.Vector3());
 }
 
-export function bodyObject(body, label, colours) {
+// `paint` is themeOf's: it gives a material one of the theme's colours.
+export function bodyObject(body, label, paint) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(body.triangles, 3));
     const hasNormals = body.normals && body.normals.some((value) => value !== 0);
     if (hasNormals) geometry.setAttribute('normal', new THREE.BufferAttribute(body.normals, 3));
     else geometry.computeVertexNormals();
     // The appearance colour its program paints it with (sRGB), one per vertex
-    // when faces have their own; steel grey otherwise.
-    const color = new THREE.Color(BODY);
+    // when faces have their own; the theme's otherwise.
+    const color = new THREE.Color();
     if (body.color) color.setRGB(...body.color, THREE.SRGBColorSpace);
     if (body.colors) {
         const linear = new Float32Array(body.colors.length);
@@ -62,23 +62,25 @@ export function bodyObject(body, label, colours) {
         ...(typeof body.opacity === 'number' && body.opacity < 0.99
             ? { transparent: true, opacity: Math.max(0.15, body.opacity), depthWrite: false } : {}),
     }));
+    if (!body.color && !body.colors) paint(mesh.material, 'body');
     mesh.userData = { body: true, source: body, faceStarts: body.faceStarts, surfaces: body.faceSurfaces || null, label: `Face of ${label}` };
     group.add(mesh);
     if (body.edges) {
         const edges = new THREE.BufferGeometry();
         edges.setAttribute('position', new THREE.BufferAttribute(body.edges, 3));
-        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: EDGE }));
+        const line = new THREE.LineSegments(edges, paint(new THREE.LineBasicMaterial(), 'edge'));
         line.userData = { starts: body.edgeStarts, label: `Edge of ${label}` };
         group.add(line);
     }
     return group;
 }
 
-export function sketchObject(sketch, label, colours) {
+export function sketchObject(sketch, label, paint) {
     if (!sketch.lines) return new THREE.Group();
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(sketch.lines, 3));
-    const line = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: sketch.color ?? colours.sketch }));
+    const line = new THREE.LineSegments(geometry, sketch.color === undefined || sketch.color === null
+        ? paint(new THREE.LineBasicMaterial(), 'sketch') : new THREE.LineBasicMaterial({ color: sketch.color }));
     line.userData = { starts: sketch.lineStarts, label: `Curve in ${label}` };
     return line;
 }
@@ -104,20 +106,21 @@ export function planeQuad(plane, box) {
     };
 }
 
-// A construction plane: a see-through orange quad and its
+// A construction plane: a see-through quad and its
 // outline, which can be measured like an edge.
-export function planeObject(plane) {
+export function planeObject(plane, paint) {
     const group = new THREE.Group();
     const fill = new THREE.BufferGeometry();
     fill.setAttribute('position', new THREE.BufferAttribute(plane.fill, 3));
-    group.add(new THREE.Mesh(fill, new THREE.MeshBasicMaterial({
-        color: PLANE, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
-    })));
+    group.add(new THREE.Mesh(fill, paint(new THREE.MeshBasicMaterial({
+        transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
+    }), 'plane')));
     if (plane.outline) {
         const outline = new THREE.BufferGeometry();
         outline.setAttribute('position', new THREE.BufferAttribute(plane.outline, 3));
-        const line = new THREE.LineSegments(outline, new THREE.LineBasicMaterial({ color: PLANE }));
+        const line = new THREE.LineSegments(outline, paint(new THREE.LineBasicMaterial(), 'plane'));
         line.userData = { starts: new Uint32Array([0]), label: `Edge of ${plane.name || 'a construction plane'}` };
         group.add(line);
     }
     return group;
+}

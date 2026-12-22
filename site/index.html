@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>caca</title>
+    <meta name="description" content="Look inside Fusion, FreeCAD, SolidWorks, STEP and other CAD files in your browser.">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" type="image/svg+xml" href="./src/icon.svg">
+    <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+    <header class="bar">
+        <a class="bar-name" href="./">caca</a>
+        <p class="bar-file" id="file" hidden></p>
+        <p class="bar-summary" id="summary" hidden></p>
+        <button type="button" class="bar-button" id="another" hidden>Open another</button>
+        <label class="bar-theme">Theme
+            <select id="theme">
+                <option value="">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+            </select>
+        </label>
+    </header>
+
+    <main class="sheet" id="start">
+        <div class="drop">
+            <svg class="phantom" viewBox="0 0 420 300" aria-hidden="true">
+                <g class="phantom-part">
+                    <path d="M60 170 200 100l150 62v44L210 276 60 214z"/>
+                    <path d="M60 170 210 232v44M210 232l140-70"/>
+                    <path d="M200 100V40l54 22v60M254 62l-38 19-54-22 38-19M162 59v60"/>
+                    <ellipse cx="282" cy="166" rx="26" ry="13"/>
+                    <ellipse cx="124" cy="176" rx="18" ry="9"/>
+                </g>
+                <g class="phantom-axes">
+                    <path d="M282 138v58M246 166h72M124 154v44M98 176h52"/>
+                </g>
+                <g class="phantom-size">
+                    <path d="M54 220 42 226M204 282l-12 6M46 224l150 62"/>
+                    <path d="M216 282l12 6M356 212l12 6M224 286l140-70"/>
+                </g>
+            </svg>
+            <h1>Drop a CAD file here</h1>
+            <p class="drop-note">It stays on your computer.</p>
+        </div>
+
+        <section class="block" aria-label="Open a file">
+            <div class="block-row block-pick">
+                <button type="button" class="block-button is-main" id="pick">Choose files</button>
+                <button type="button" class="block-button" id="pick-folder">Choose a folder</button>
+                <input type="file" id="files" multiple hidden>
+                <input type="file" id="folder" webkitdirectory hidden>
+            </div>
+            <form class="block-row block-link" id="link-form" novalidate>
+                <label for="link">Or paste a link to a file</label>
+                <div class="block-field">
+                    <input type="url" id="link" name="link" autocomplete="off" spellcheck="false" placeholder="https://">
+                    <button type="submit" class="block-button">Open</button>
+                </div>
+            </form>
+            <div class="block-row block-status" id="status" role="status" hidden>
+                <p id="status-text"></p>
+                <a id="status-link" target="_blank" rel="noopener noreferrer" hidden>Open the link</a>
+                <button type="button" class="block-button" id="cancel" hidden>Cancel</button>
+            </div>
+            <dl class="block-row block-kinds">
+                <div><dt>Designs</dt><dd>Fusion, FreeCAD, SolidWorks</dd></div>
+                <div><dt>Shapes</dt><dd>STEP, IGES, BREP</dd></div>
+                <div><dt>Meshes</dt><dd>STL, 3MF, OBJ, PLY, GLB</dd></div>
+                <div><dt>Also</dt><dd>DXF, G-code, zip</dd></div>
+            </dl>
+            <p class="block-row block-title">
+                <strong>Cool Awesome CAD Audit tool</strong>
+                <a href="https://github.com/ArcaEge/caca" rel="noopener">Source</a>
+            </p>
+        </section>
+    </main>
+
+    <main class="view" id="view" hidden></main>
+    <div class="over" id="over" hidden><p>Drop to open</p></div>
+</body>
+</html>

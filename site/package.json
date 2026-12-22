@@ -1,0 +1,14 @@
+{
+  "name": "caca-site",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": {
+    "@arcaege/caca": "*",
+    "@arcaege/unc": "^0.1.2",
+    "@fontsource/barlow-semi-condensed": "^5.2.7",
+    "occt-import-js": "0.0.23",
+    "three": "0.164.1"
+  },
+  "devDependencies": { "vite": "^8.4.5" }
+}

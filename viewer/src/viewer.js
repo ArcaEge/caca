@@ -9,7 +9,7 @@ import { bodyObject, centreOfMass, massOf, planeObject, planeQuad, sketchObject 
 import { FUSION } from './programs.js';
 import { progressText } from './progress.js';
 import { byNumber, describeCurve, grouped, lengthText, plain, vector } from './text.js';
-import { AXIS_X, AXIS_Y, AXIS_Z, BETWEEN, CAP, EDGE, palette } from './theme.js';
+import { onScreen, themeOf } from './theme.js';
 import { treeEntries } from './tree.js';
 
 // The viewer for one design: the parts list floating over the canvas with a
@@ -53,7 +53,8 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
     const stage = host.querySelector('[data-cad-stage]');
     const statusLine = host.querySelector('[data-cad-status]');
     const dialog = host.querySelector('[data-cad-dialog]');
-    const colours = palette(frame);
+    const theme = themeOf(frame);
+    const { colours, paint } = theme;
     const status = (text) => { statusLine.hidden = !text; showText(statusLine, text); };
     // Escape closes what is open, innermost first; each layer adds itself.
     const escapes = [];
@@ -682,28 +683,28 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         function mark(pick) {
             if (pick.triangles) {
                 const geometry = new THREE.BufferGeometry().setFromPoints(pick.triangles.flatMap((t) => [t.a, t.b, t.c]));
-                const face = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-                    color: colours.measured, transparent: true, opacity: 0.45, depthTest: false, side: THREE.DoubleSide,
-                }));
+                const face = new THREE.Mesh(geometry, paint(new THREE.MeshBasicMaterial({
+                    transparent: true, opacity: 0.45, depthTest: false, side: THREE.DoubleSide,
+                }), 'measured'));
                 face.renderOrder = 19;
                 marks.add(face);
                 return;
             }
             if (pick.type === 'Point') {
-                marks.add(dots([pick.point], colours.measured));
+                marks.add(dots([pick.point], 'measured'));
                 return;
             }
             const geometry = new THREE.BufferGeometry().setFromPoints(pick.segments.flat());
-            const line = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: colours.measured, depthTest: false }));
+            const line = new THREE.LineSegments(geometry, paint(new THREE.LineBasicMaterial({ depthTest: false }), 'measured'));
             line.renderOrder = 20;
             marks.add(line);
             // A one-pixel line is easy to miss, so its ends get dots too.
-            if (pick.type !== 'Circle') marks.add(dots([pick.segments[0][0], pick.segments[pick.segments.length - 1][1]], colours.measured));
+            if (pick.type !== 'Circle') marks.add(dots([pick.segments[0][0], pick.segments[pick.segments.length - 1][1]], 'measured'));
         }
 
         function dots(points, color) {
             const object = new THREE.Points(new THREE.BufferGeometry().setFromPoints(points),
-                new THREE.PointsMaterial({ color, size: 8, sizeAttenuation: false, depthTest: false }));
+                paint(new THREE.PointsMaterial({ size: 8, sizeAttenuation: false, depthTest: false }), color));
             object.renderOrder = 21;
             return object;
         }
@@ -756,13 +757,13 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             rows.push(...['\u0394X', '\u0394Y', '\u0394Z'].map((label, k) => [label, lengthText(Math.abs(delta[k]))]));
             if (angle !== null) rows.push(['Angle', degrees(angle)]);
             if (centreToCentre !== null) rows.push(['Centre to Centre', lengthText(centreToCentre)]);
-            if (gap > 0) marks.add(lineBetween(pair.map(vector)), dots(pair.map(vector), BETWEEN));
+            if (gap > 0) marks.add(lineBetween(pair.map(vector)), dots(pair.map(vector), 'between'));
             return rows;
         }
 
         function lineBetween(pair) {
             const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pair),
-                new THREE.LineBasicMaterial({ color: BETWEEN, depthTest: false }));
+                paint(new THREE.LineBasicMaterial({ depthTest: false }), 'between'));
             line.renderOrder = 22;
             return line;
         }
@@ -948,11 +949,11 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             const group = new THREE.Group();
             group.visible = false;
             const axis = (to, color) => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), to]),
-                new THREE.LineBasicMaterial({ color }));
-            group.add(axis(new THREE.Vector3(span, 0, 0), AXIS_X), axis(new THREE.Vector3(0, span, 0), AXIS_Y), axis(new THREE.Vector3(0, 0, span), AXIS_Z));
+                paint(new THREE.LineBasicMaterial(), color));
+            group.add(axis(new THREE.Vector3(span, 0, 0), 'x'), axis(new THREE.Vector3(0, span, 0), 'y'), axis(new THREE.Vector3(0, 0, span), 'z'));
             const square = (a, b) => new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
                 new THREE.Vector3(), a.clone(), a.clone().add(b), b.clone(),
-            ].map((p) => p.multiplyScalar(0.8))), new THREE.LineBasicMaterial({ color: 0xe0a030 }));
+            ].map((p) => p.multiplyScalar(0.8))), paint(new THREE.LineBasicMaterial(), 'originPlane'));
             const [x, y, z] = [new THREE.Vector3(span, 0, 0), new THREE.Vector3(0, span, 0), new THREE.Vector3(0, 0, span)];
             group.add(square(x, y), square(x, z), square(y, z));
             return group;
@@ -982,7 +983,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             parent.append(folder.item);
             list.forEach((sketch, k) => {
                 const name = sketch.name || `Sketch (${k + 1})`;
-                const object = sketchObject(sketch, name, colours);
+                const object = sketchObject(sketch, name, paint);
                 sketches.add(object);
                 if (sketch.name && sketch.lines) sketchesByName.set(sketch.name, object);
                 if (sketch.lines && !design.sketchFolder) cutBases.push({ name, kind: 'sketch', object, group });
@@ -1035,7 +1036,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 count.textContent = String(list.length);
                 list.forEach((sketch, k) => {
                     const name = sketch.name || `Sketch (${k + 1})`;
-                    const object = sketchObject(sketch, name, colours);
+                    const object = sketchObject(sketch, name, paint);
                     object.visible = wanted;
                     sketches.add(object);
                     if (sketch.name) sketchesByName.set(sketch.name, object);
@@ -1063,7 +1064,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             parent.append(folder.item);
             list.forEach((plane, k) => {
                 const name = plane.name || `Plane (${k + 1})`;
-                const object = planeObject(plane.fill ? plane : planeQuad(plane, raw));
+                const object = planeObject(plane.fill ? plane : planeQuad(plane, raw), paint);
                 construction.add(object);
                 const outline = object.children[1];
                 if (outline && plane.name) {
@@ -1120,7 +1121,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 for (const { name, body } of items) {
                     let object = null;
                     if (body) {
-                        object = bodyObject(body, name, colours);
+                        object = bodyObject(body, name, paint);
                         // Drawn, but hidden as it was when the file was saved,
                         // unless every body was: an empty view helps no one.
                         if (body.hidden && !allHidden) object.visible = false;
@@ -1162,8 +1163,8 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             model.rotation.x = zUp ? -Math.PI / 2 : 0;
             model.updateMatrixWorld(true);
             if (selected) placePivot();
-            grid.material.uniforms.otherColor.value.set(zUp ? AXIS_Y : AXIS_Z);
-            upAxis.material.color.set(zUp ? AXIS_Z : AXIS_Y);
+            grid.material.uniforms.otherColor.value.set(zUp ? colours.y : colours.z);
+            paint(upAxis.material, zUp ? 'z' : 'y');
             model.updateMatrixWorld(true);
             // Only what is shown counts, so a stray construction line far
             // away in a hidden sketch doesn't shrink the model to a dot.
@@ -1207,7 +1208,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 minor: { value: minorStep }, major: { value: minorStep * 10 },
                 minorColor: { value: new THREE.Color() }, majorColor: { value: new THREE.Color() },
                 centre: { value: new THREE.Vector2() }, extent: { value: 1 },
-                xColor: { value: new THREE.Color(AXIS_X) }, otherColor: { value: new THREE.Color(AXIS_Y) },
+                xColor: { value: new THREE.Color(colours.x) }, otherColor: { value: new THREE.Color(colours.y) },
             },
             vertexShader: `
                 varying vec3 vWorld;
@@ -1259,11 +1260,11 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         three.add(grid);
         // The origin point at the middle of the axes.
         const originDot = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]),
-            new THREE.PointsMaterial({ color: 0xf2a33a, size: 7, sizeAttenuation: false }));
+            paint(new THREE.PointsMaterial({ size: 7, sizeAttenuation: false }), 'origin'));
         three.add(originDot);
         // The up axis, standing up from the origin.
         const upAxis = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]),
-            new THREE.LineBasicMaterial({ color: AXIS_Z }));
+            paint(new THREE.LineBasicMaterial(), 'z'));
         three.add(upAxis);
         // Under what is shown, out to half its size again, in whole major steps.
         function placeGrid(box) {
@@ -1310,16 +1311,16 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         const cubeMaterials = LABELS.map(() => new THREE.MeshBasicMaterial());
         const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), cubeMaterials);
         const cubeEdges = new THREE.LineSegments(new THREE.EdgesGeometry(cube.geometry), new THREE.LineBasicMaterial());
-        const hover = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({
-            color: colours.accent, transparent: true, opacity: 0.5, depthTest: false,
-        }));
+        const hover = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), paint(new THREE.MeshBasicMaterial({
+            transparent: true, opacity: 0.5, depthTest: false,
+        }), 'hover'));
         hover.visible = false;
         // The design's axes, from the cube's corner where all three start,
         // so they run along its edges, hidden behind it, and out past them.
         const triad = new THREE.Group();
-        for (const [axis, color, letter] of [[new THREE.Vector3(1, 0, 0), AXIS_X, 'X'],
-            [new THREE.Vector3(0, 1, 0), AXIS_Y, 'Y'], [new THREE.Vector3(0, 0, 1), AXIS_Z, 'Z']]) {
-            const material = new THREE.MeshBasicMaterial({ color });
+        for (const [axis, color, letter] of [[new THREE.Vector3(1, 0, 0), 'x', 'X'],
+            [new THREE.Vector3(0, 1, 0), 'y', 'Y'], [new THREE.Vector3(0, 0, 1), 'z', 'Z']]) {
+            const material = paint(new THREE.MeshBasicMaterial(), color);
             const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.7, 8), material);
             const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 12), material);
             shaft.position.y = 1.35;
@@ -1330,14 +1331,14 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             const canvas = document.createElement('canvas');
             canvas.width = canvas.height = 64;
             const g = canvas.getContext('2d');
-            g.fillStyle = `#${new THREE.Color(color).getHexString()}`;
+            g.fillStyle = '#ffffff';
             g.font = '700 44px system-ui, sans-serif';
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillText(letter, 32, 34);
             const map = new THREE.CanvasTexture(canvas);
             map.colorSpace = THREE.SRGBColorSpace;
-            const label = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false }));
+            const label = new THREE.Sprite(paint(new THREE.SpriteMaterial({ map, depthTest: false }), color));
             label.scale.setScalar(0.5);
             label.position.copy(axis).multiplyScalar(3.3);
             triad.add(arm, label);
@@ -1373,19 +1374,22 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 cubeMaterials[k].needsUpdate = true;
             });
             cubeEdges.material.color.set(colours.cubeEdge);
-            hover.material.color.set(colours.accent);
             // Thin lines, the major ones only a little stronger.
             grid.material.uniforms.minorColor.value.set(colours.grid);
             grid.material.uniforms.majorColor.value.set(colours.gridMajor);
         }
         paintCube();
-        // A page that follows the system's light or dark setting.
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-            Object.assign(colours, palette(frame));
+        theme.watch(() => {
+            theme.repaint(three);
+            theme.repaint(cubeScene);
             paintCube();
+            const grids = grid.material.uniforms;
+            grids.xColor.value.set(colours.x);
+            grids.otherColor.value.set(zUp ? colours.y : colours.z);
+            paintAnalysis();
             if (dressing) dress();
             render();
-        }, { signal: stop.signal });
+        }, stop.signal);
 
         // The face, edge or corner under the pointer, as the direction to
         // look from: one axis for a face, two for an edge, three for a corner.
@@ -1531,13 +1535,22 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
 
         // ---- display styles, section and overhang analysis, isolate ----
         // The body materials are patched once, the first time any of these
-        // is used: the cut side of a section is painted in CAP, and faces a
+        // is used: the cut side of a section is painted, and faces a
         // printer would need supports for are tinted.
         const uniforms = {
-            uSection: { value: 0 }, uCap: { value: new THREE.Color(CAP) },
+            uSection: { value: 0 }, uCap: { value: new THREE.Color() },
+            uSupport: { value: new THREE.Vector3() }, uContact: { value: new THREE.Vector3() },
             uOverhang: { value: 0 }, uOverhangCos: { value: Math.cos(THREE.MathUtils.degToRad(45)) },
             uBedY: { value: 0 }, uBedTolerance: { value: 0.02 },
         };
+        function paintAnalysis() {
+            uniforms.uCap.value.set(colours.cut);
+            for (const [uniform, name] of [['uSupport', 'support'], ['uContact', 'contact']]) {
+                const { r, g, b } = onScreen(colours[name]);
+                uniforms[uniform].value.set(r, g, b);
+            }
+        }
+        paintAnalysis();
         const patched = new WeakSet();
         const edgesOf = (mesh) => mesh.parent ? mesh.parent.children.filter((c) => c.isLineSegments) : [];
         let style = 'edges';
@@ -1551,14 +1564,14 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 shader.fragmentShader = shader.fragmentShader
                     .replace('#include <common>', `#include <common>
 uniform float uSection; uniform vec3 uCap; uniform float uOverhang; uniform float uOverhangCos;
-uniform float uBedY; uniform float uBedTolerance;`)
+uniform float uBedY; uniform float uBedTolerance; uniform vec3 uSupport; uniform vec3 uContact;`)
                     .replace('#include <dithering_fragment>', `#include <dithering_fragment>
 if (uOverhang > 0.5 && gl_FrontFacing) {
     vec3 worldNormal = inverseTransformDirection(normal, viewMatrix);
     vec3 worldPoint = (inverse(viewMatrix) * vec4(-vViewPosition, 1.0)).xyz;
     float down = -worldNormal.y;
-    if (down > 0.996 && worldPoint.y < uBedY + uBedTolerance) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.18, 0.45, 0.9), 0.55);
-    else if (down > uOverhangCos) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.2, 0.16), 0.7);
+    if (down > 0.996 && worldPoint.y < uBedY + uBedTolerance) gl_FragColor.rgb = mix(gl_FragColor.rgb, uContact, 0.55);
+    else if (down > uOverhangCos) gl_FragColor.rgb = mix(gl_FragColor.rgb, uSupport, 0.7);
 }
 if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
             };
@@ -1584,7 +1597,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 }
                 for (const edge of edgesOf(mesh)) {
                     edge.material.visible = style !== 'shaded';
-                    edge.material.color.set(style === 'wireframe' ? colours.wire : EDGE);
+                    edge.material.color.set(style === 'wireframe' ? colours.wire : colours.edge);
                     if (edge.material.clippingPlanes?.length !== planes.length) {
                         edge.material.clippingPlanes = planes;
                         edge.material.needsUpdate = true;
@@ -1669,9 +1682,9 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
 
         // Saves the view as a PNG on a white background, named for the design.
         function capture() {
-            // Light wireframe edges would be lost on the white.
+            // A theme's light edges would be lost on the white.
             const recolour = (color) => meshes.forEach((mesh) => edgesOf(mesh).forEach((edge) => edge.material.color.set(color)));
-            if (style === 'wireframe') recolour(EDGE);
+            recolour('#1b1f24');
             render();
             const source = renderer.domElement;
             const out = document.createElement('canvas');
@@ -1681,7 +1694,8 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
             context.fillStyle = '#ffffff';
             context.fillRect(0, 0, out.width, out.height);
             context.drawImage(source, 0, 0);
-            if (style === 'wireframe') { recolour(colours.wire); render(); }
+            recolour(style === 'wireframe' ? colours.wire : colours.edge);
+            render();
             out.toBlob((blob) => {
                 if (!blob) return;
                 const link = document.createElement('a');
@@ -2423,7 +2437,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 // the finished model).
                 const allOff = list.length && list.every(({ body }) => body.hidden);
                 for (const { component, body } of list) {
-                    const object = bodyObject(body, body.name || 'Body', colours);
+                    const object = bodyObject(body, body.name || 'Body', paint);
                     if (body.hidden && !allOff) object.visible = false;
                     (componentGroups[component] || model).add(object);
                     rolledObjects.push(object);
@@ -2454,7 +2468,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 picked.clear();
                 const sketch = name && sketchesByName.get(name);
                 if (sketch) {
-                    const line = new THREE.LineSegments(sketch.geometry, new THREE.LineBasicMaterial({ color: colours.picked, depthTest: false }));
+                    const line = new THREE.LineSegments(sketch.geometry, paint(new THREE.LineBasicMaterial({ depthTest: false }), 'picked'));
                     line.userData = sketch.userData;
                     line.renderOrder = 10;
                     picked.add(line);

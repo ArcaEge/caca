@@ -394,8 +394,8 @@ html.cad-locked { overflow: hidden; }
     border-radius: 2px;
     vertical-align: -1px;
 }
-.cad-root .cad-swatch.is-support { background: var(--cad-support, #e5483a); }
-.cad-root .cad-swatch.is-contact { background: var(--cad-contact, #3a78d8); }
+.cad-root .cad-swatch.is-support { background: var(--cad-3d-support, #e5483a); }
+.cad-root .cad-swatch.is-contact { background: var(--cad-3d-contact, #3a78d8); }
 
 /* The right-hand column under the view cube. The feature dialog and the
    measurements open at its bottom, stacked so they never cover the cube or

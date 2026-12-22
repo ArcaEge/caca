@@ -1,0 +1,108 @@
+/* The site's themes. A theme is one block of these variables: add a block
+   here and an <option> in index.html, and the page, the viewer and the 3D view
+   all follow. docs/theming.md says what each one colours. */
+
+:root,
+:root[data-theme="light"] {
+    color-scheme: light;
+    --film: #dfe7e3;
+    --film-low: #c6d3cd;
+    --paper: #f6f9f7;
+    --paper-2: #e9efec;
+    --ink: #14261f;
+    --ink-2: #455a51;
+    --ink-3: #66796f;
+    --line: #9fb2a9;
+    --line-soft: #c9d5cf;
+    --red: #c8321f;
+    --red-soft: #f7ddd8;
+    --on-red: #ffffff;
+    --shadow: 0 1px 4px rgba(20, 38, 31, 0.18);
+    --edge: #14261f;
+    --wire: #1f4a3b;
+    --grid: #bccac3;
+    --grid-major: #9db0a7;
+    --cube: #f6f9f7;
+    --cube-rim: #d3ded8;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --film: #1c2925;
+    --film-low: #121c19;
+    --paper: #22312c;
+    --paper-2: #2c3d37;
+    --ink: #e6f0eb;
+    --ink-2: #adc0b7;
+    --ink-3: #869b91;
+    --line: #4d6359;
+    --line-soft: #384a43;
+    --red: #ff7a63;
+    --red-soft: #50302a;
+    --on-red: #21100c;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --edge: #0c1512;
+    --wire: #cfe5da;
+    --grid: #33453e;
+    --grid-major: #465c53;
+    --cube: #d5e0da;
+    --cube-rim: #b3c3bb;
+}
+
+/* No choice made: the system's. The same values as the dark theme above. */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        color-scheme: dark;
+        --film: #1c2925;
+        --film-low: #121c19;
+        --paper: #22312c;
+        --paper-2: #2c3d37;
+        --ink: #e6f0eb;
+        --ink-2: #adc0b7;
+        --ink-3: #869b91;
+        --line: #4d6359;
+        --line-soft: #384a43;
+        --red: #ff7a63;
+        --red-soft: #50302a;
+        --on-red: #21100c;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        --edge: #0c1512;
+        --wire: #cfe5da;
+        --grid: #33453e;
+        --grid-major: #465c53;
+        --cube: #d5e0da;
+        --cube-rim: #b3c3bb;
+    }
+}
+
+/* What the viewer takes from the theme. */
+.cad-root {
+    --cad-backdrop: linear-gradient(var(--film), var(--film-low));
+    --cad-panel: var(--paper);
+    --cad-panel-solid: var(--paper);
+    --cad-head: var(--paper-2);
+    --cad-bar: var(--paper);
+    --cad-line: var(--line);
+    --cad-line-soft: var(--line-soft);
+    --cad-ink: var(--ink);
+    --cad-ink-2: var(--ink-2);
+    --cad-ink-3: var(--ink-3);
+    --cad-hover: var(--paper-2);
+    --cad-pick: var(--red-soft);
+    --cad-pick-line: var(--red);
+    --cad-warn: var(--ink-2);
+    --cad-shadow: var(--shadow);
+    --cad-icon-part: color-mix(in srgb, var(--ink-3) 22%, transparent);
+    --cad-icon-hot: var(--red);
+    --cad-3d-edge: var(--edge);
+    --cad-3d-wire: var(--wire);
+    --cad-3d-picked: var(--red);
+    --cad-3d-measured: var(--red);
+    --cad-3d-hover: var(--red);
+    --cad-3d-grid: var(--grid);
+    --cad-3d-grid-major: var(--grid-major);
+    --cad-3d-cube: var(--cube);
+    --cad-3d-cube-rim: var(--cube-rim);
+    --cad-3d-cube-edge: var(--ink-3);
+    --cad-3d-cube-text: #22332c;
+}
