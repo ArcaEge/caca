@@ -205,11 +205,9 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
     // How to open each folder, by its path.
     const folders = new Map();
     function show(entry) {
-        // Its row can be in a folder that isn't in the page yet.
-        if (!rows.has(entry)) {
-            const parts = entry.path.split('/').filter(Boolean).slice(0, -1);
-            parts.forEach((part, k) => folders.get(parts.slice(0, k + 1).join('/'))());
-        }
+        // Its row can be in a closed folder, or not in the page yet.
+        const parts = entry.path.split('/').filter(Boolean).slice(0, -1);
+        parts.forEach((part, k) => folders.get(parts.slice(0, k + 1).join('/'))());
         picked?.classList.remove('is-selected');
         picked?.removeAttribute('aria-current');
         picked = rows.get(entry);
