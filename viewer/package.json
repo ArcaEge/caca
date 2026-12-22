@@ -1,6 +1,6 @@
 {
   "name": "@arcaege/caca",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "A CAD viewer for the web: parts, timeline, measuring, section, overhang and exploded views, drawn from what unc reads",
   "license": "GPL-3.0-only",
   "repository": { "type": "git", "url": "git+https://github.com/ArcaEge/caca.git", "directory": "viewer" },
