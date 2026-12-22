@@ -17,7 +17,7 @@ Each part knows only the one above it. atlantis uses `viewer/` with its own page
 - `viewer.js`: one design in the canvas, from its opening to `destroy()`
 - `files.js`: a list of files with a preview of the picked one, for zips and folders, and previews of text and pictures
 - `programs.js`: what the viewer says about each kind of file, and which kinds there are
-- `markup.js`, `icons.js`, `theme.js`, `light.js`: its parts, icons, 3D colours and lighting
+- `markup.js`, `icons.js`, `theme.js`, `light.js`, `shade.js`: its parts, icons, 3D colours, lighting and the darkening of corners
 - `objects.js`, `tree.js`, `text.js`, `dom.js`, `progress.js`: what those are built with
 
 It has no build step. A page can serve `viewer/src` as it is with an import map, which is what atlantis does.

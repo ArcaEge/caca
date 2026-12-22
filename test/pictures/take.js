@@ -1,9 +1,11 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from '../../server/server.js';
+import { gears } from './gears.js';
 
 // Takes the README's pictures of the built site, into docs/images/. The design
-// in them is bracket.FCStd, made up by bracket.py.
+// in them is bracket.FCStd, made up by bracket.py, but for the gears, which
+// gears.js makes up.
 
 const OUT = 'docs/images';
 await mkdir(OUT, { recursive: true });
@@ -21,8 +23,8 @@ async function visit(colorScheme) {
     await page.evaluate(() => document.fonts.ready);
     return page;
 }
-async function open(page) {
-    await page.setInputFiles('#files', bracket);
+async function open(page, file = bracket) {
+    await page.setInputFiles('#files', file);
     await page.locator('.cad-stage > canvas').waitFor({ timeout: 90_000 });
     await page.waitForTimeout(2000);
 }
@@ -42,6 +44,12 @@ for (const theme of ['light', 'dark']) {
     const page = await visit(theme);
     await open(page);
     await picture(page, `viewer-${theme}`);
+    await page.context().close();
+}
+{
+    const page = await visit('dark');
+    await open(page, { name: 'gears.glb', mimeType: 'application/octet-stream', buffer: gears() });
+    await picture(page, 'gears');
     await page.context().close();
 }
 

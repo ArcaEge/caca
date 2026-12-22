@@ -9,6 +9,7 @@ import { markup } from './markup.js';
 import { bodyObject, centreOfMass, massOf, planeObject, planeQuad, sketchObject } from './objects.js';
 import { FUSION } from './programs.js';
 import { progressText } from './progress.js';
+import { shading } from './shade.js';
 import { byNumber, describeCurve, grouped, lengthText, plain, vector } from './text.js';
 import { onScreen, themeOf } from './theme.js';
 import { treeEntries } from './tree.js';
@@ -196,21 +197,31 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         let camera = orthographic;
         const halfFov = THREE.MathUtils.degToRad(perspective.fov) / 2;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        cleanups.push(() => { lightsOut(); renderer.dispose(); renderer.forceContextLoss(); });
+        cleanups.push(() => { lights.dispose(); shade.dispose(); renderer.dispose(); renderer.forceContextLoss(); });
         renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         stage.prepend(renderer.domElement);
-        const { lamp, dispose: lightsOut } = light(three, renderer);
-        camera.add(lamp);
+        const lights = light(three, renderer);
+        const shade = shading(renderer);
+        // The middle and size of what was last framed, which light goes by.
+        const framed = new THREE.Sphere(new THREE.Vector3(), 1);
         three.add(perspective, orthographic);
 
         const controls = new OrbitControls(camera, renderer.domElement);
         // The grid and the view cube follow the camera on every frame.
         const beforeRender = [];
+        // Whether corners are darkened: not where bodies are seen through.
+        let shaded = () => true;
         const afterRender = [];
         const render = () => {
             beforeRender.forEach((step) => step());
+            lights.aim(camera, framed.center, framed.radius);
             renderer.render(three, camera);
+            if (shaded()) {
+                const height = camera.isOrthographicCamera
+                    ? (camera.top - camera.bottom) / camera.zoom : 2 * Math.tan(halfFov) * camera.position.distanceTo(controls.target);
+                shade.draw(three, camera, Math.min(framed.radius * 0.09, height * 0.06));
+            }
             afterRender.forEach((step) => step());
         };
         controls.addEventListener('change', render);
@@ -1175,6 +1186,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             placeGrid(box);
             const sphere = box.getBoundingSphere(new THREE.Sphere());
             const radius = sphere.radius || 1;
+            framed.set(sphere.center, radius);
             // A stage taller than it is wide (a phone) is fitted by its width.
             const narrow = Math.atan(Math.tan(halfFov) * Math.min(1, stage.clientWidth / stage.clientHeight || 1));
             const distance = (radius / Math.sin(narrow)) * 0.95;
@@ -1520,7 +1532,6 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             to.near = from.near;
             to.far = Math.max(from.far, offset.length() * 20);
             to.updateProjectionMatrix();
-            to.add(lamp);
             camera = to;
             controls.object = camera;
             gizmo.camera = camera;
@@ -1555,6 +1566,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         const patched = new WeakSet();
         const edgesOf = (mesh) => mesh.parent ? mesh.parent.children.filter((c) => c.isLineSegments) : [];
         let style = 'edges';
+        shaded = () => !cut.plane && style !== 'xray' && style !== 'wireframe';
         function prepare(mesh) {
             const material = mesh.material;
             if (patched.has(material)) return;

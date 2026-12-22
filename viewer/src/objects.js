@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { measure } from '@arcaege/unc';
 import { vector } from './text.js';
 import { FINISH } from './light.js';
+import { SOLID } from './shade.js';
 
 // What unc gives, as three.js objects.
 
@@ -65,6 +66,7 @@ export function bodyObject(body, label, paint) {
     }));
     if (!body.color && !body.colors) paint(mesh.material, 'body');
     mesh.userData = { body: true, source: body, faceStarts: body.faceStarts, surfaces: body.faceSurfaces || null, label: `Face of ${label}` };
+    if (!mesh.material.transparent) mesh.layers.enable(SOLID);
     group.add(mesh);
     if (body.edges) {
         const edges = new THREE.BufferGeometry();
