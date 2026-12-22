@@ -62,24 +62,6 @@ for (const theme of ['light', 'dark']) {
     await page.context().close();
 }
 {
-    // Along the upright's face, part of the way in.
-    const page = await visit('dark');
-    await open(page);
-    await page.mouse.click(640, 420);
-    await page.locator('.cad-cut-here').click();
-    await page.locator('[data-cad-section-panel] input[type=range]').fill('430');
-    await picture(page, 'section-face');
-    await page.context().close();
-}
-{
-    const page = await visit('light');
-    await open(page);
-    await press(page, 'o');
-    await page.locator('[data-cad-menu-button]').first().click();
-    await picture(page, 'overhang');
-    await page.context().close();
-}
-{
     const page = await visit('light');
     await open(page);
     await press(page, 'e');
