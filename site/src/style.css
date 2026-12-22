@@ -1,6 +1,7 @@
 @import '@fontsource/barlow-semi-condensed/latin-400.css';
 @import '@fontsource/barlow-semi-condensed/latin-500.css';
 @import '@fontsource/barlow-semi-condensed/latin-600.css';
+@import '@fontsource/comic-relief/latin-700.css';
 @import '@arcaege/caca/viewer.css';
 @import './themes.css';
 
@@ -37,7 +38,8 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 
 .bar p { margin: 0; }
-.bar-name { display: flex; align-items: center; gap: 7px; font-size: 21px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+/* Comic Sans where the computer has it, and its free twin where it doesn't. */
+.bar-name { display: flex; align-items: center; gap: 7px; font-family: 'Comic Sans MS', 'Comic Relief', cursive; font-size: 21px; font-weight: 700; line-height: 1.2; text-decoration: none; }
 .bar-mark { width: 27px; height: 27px; }
 .bar-mark-cut { stroke: var(--red); }
 .bar-file { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
