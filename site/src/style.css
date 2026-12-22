@@ -90,13 +90,13 @@ a { color: inherit; text-underline-offset: 3px; }
 
 /* The part that isn't there yet, in phantom lines. It is drawn solid while a
    file is held over the page. */
-.phantom { width: min(100%, 420px); margin: 0 0 22px -8px; overflow: visible; }
+.phantom { width: min(100%, 390px); margin: 0 0 22px -8px; overflow: visible; }
 .phantom path, .phantom ellipse { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .phantom-part { stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 16 5 2 5 2 5; }
 .phantom-axes { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 12 3 2 3; }
 .phantom-size { stroke: var(--ink-3); stroke-width: 1; }
 .is-dragging .phantom-part { stroke: var(--red); stroke-width: 2.6; stroke-dasharray: none; }
-.is-dragging .phantom-part path, .is-dragging .phantom-part ellipse { fill: var(--red-soft); fill-opacity: 0.35; }
+.is-dragging .phantom .phantom-body { fill: var(--red-soft); fill-opacity: 0.35; }
 
 .block {
     grid-area: 2 / 2;
