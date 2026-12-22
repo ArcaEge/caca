@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { after, before, describe, test } from 'node:test';
 import { chromium } from 'playwright';
 import { createProxy } from '../../server/proxy.js';
@@ -267,6 +267,14 @@ describe('opening links', () => {
 });
 
 describe('the look', () => {
+    test('the start page says which version it is', async () => {
+        const { version } = JSON.parse(await readFile('viewer/package.json', 'utf8'));
+        const page = await visit();
+        assert.equal(await page.locator('.block-version').textContent(), `v${version}`);
+        assert.equal(await page.getByText('<!--').count(), 0);
+        await page.context().close();
+    });
+
     test('a link to it has a picture to show', async () => {
         const page = await visit();
         const said = await page.locator('meta[property="og:image"]').getAttribute('content');

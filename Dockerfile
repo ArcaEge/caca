@@ -11,7 +11,10 @@ ADD https://registry.npmjs.org/@arcaege/unc/latest /tmp/unc.json
 RUN npm run latest
 COPY viewer viewer
 COPY site site
-RUN npm run build
+# The start page names the people who made it, asked of GitHub here. COMMIT has it
+# asked again for each commit, and the token, if there is one, gets a surer answer.
+ARG COMMIT
+RUN --mount=type=secret,id=github_token GITHUB_TOKEN="$(cat /run/secrets/github_token 2>/dev/null)" npm run build
 
 # The server uses nothing but Node itself, so nothing is installed here.
 FROM node:22-alpine

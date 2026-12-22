@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm ci && npm run latest
       - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npx playwright install --with-deps chromium
       - run: npm run pictures
       - name: Commit them

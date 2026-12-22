@@ -2,6 +2,7 @@ import { copyFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { about } from './about.js';
 
 const root = import.meta.dirname;
 const occt = dirname(createRequire(import.meta.url).resolve('occt-import-js/package.json'));
@@ -29,7 +30,7 @@ export default defineConfig({
     root,
     // Relative addresses, so the built site works in any folder.
     base: './',
-    plugins: [openCascade],
+    plugins: [openCascade, about()],
     build: { outDir: resolve(root, 'dist'), emptyOutDir: true, chunkSizeWarningLimit: 1200, license: { fileName: 'licences.txt' } },
     worker: { format: 'es' },
     // unc finds its workers and WebAssembly beside its own files, which

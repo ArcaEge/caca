@@ -23,6 +23,8 @@ jobs:
       - run: npm ci && npm run latest
       - run: npm test
       - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
@@ -46,6 +48,8 @@ jobs:
         with:
           load: true
           tags: caca:try
+          build-args: COMMIT=${{ github.sha }}
+          secrets: github_token=${{ github.token }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Try it, locked down as docker-compose.yml runs it
@@ -53,6 +57,7 @@ jobs:
           docker run -d --name caca -p 8080:8080 --read-only --cap-drop ALL --security-opt no-new-privileges caca:try
           for k in $(seq 20); do curl -fs localhost:8080/health && break; sleep 0.5; done
           curl -fs localhost:8080/ | grep -q '<title>caca'
+          curl -fs localhost:8080/ | grep -o 'class="block-row block-people".*</ul>' || echo '::warning::the start page names nobody'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Sec-Fetch-Site: same-origin' 'localhost:8080/proxy?url=http://169.254.169.254/')" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Sec-Fetch-Site: same-origin' 'localhost:8080/proxy?url=http://localhost:80/')" = 403
           curl -fs -H 'Sec-Fetch-Site: same-origin' 'localhost:8080/proxy?url=https://github.com/ArcaEge/caca/archive/refs/heads/main.zip' | head -c 2 | grep -q PK
@@ -76,6 +81,8 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           push: true
+          build-args: COMMIT=${{ github.sha }}
+          secrets: github_token=${{ github.token }}
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.about.outputs.tags }}
           labels: ${{ steps.about.outputs.labels }}
@@ -97,6 +104,8 @@ jobs:
           cache: npm
       - run: npm ci && npm run latest
       - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         with:
           name: caca-site
