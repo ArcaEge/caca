@@ -98,6 +98,9 @@ a { color: inherit; text-underline-offset: 3px; }
 .phantom-part { stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 16 5 2 5 2 5; }
 .phantom-axes { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 12 3 2 3; }
 .phantom-size { stroke: var(--ink-3); stroke-width: 1; }
+.phantom path.phantom-heads { fill: var(--ink-3); stroke: none; }
+.phantom text { fill: var(--ink-2); stroke: none; font-size: 20px; font-weight: 500; text-anchor: middle; }
+.phantom text.phantom-hole { font-size: 18px; text-anchor: end; }
 .is-dragging .phantom-part { stroke: var(--red); stroke-width: 2.6; stroke-dasharray: none; }
 .is-dragging .phantom .phantom-body { fill: var(--red-soft); fill-opacity: 0.35; }
 

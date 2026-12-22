@@ -67,6 +67,11 @@ async function press(page, key) {
     await page.waitForTimeout(500);
 }
 
+{
+    const page = await visit('light');
+    await picture(page, 'start');
+    await page.context().close();
+}
 for (const theme of ['light', 'dark']) {
     const page = await visit(theme);
     await open(page);
