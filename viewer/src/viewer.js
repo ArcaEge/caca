@@ -2739,10 +2739,17 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             ['last', 'To the end (End)', () => total],
         ].map(([name, title, to]) => {
             const control = button('cad-play-button', icons.play[name], title);
-            control.addEventListener('click', () => go(to(), true));
+            control.addEventListener('click', () => { stop(); go(to(), true); });
             play.append(control);
             return control;
         });
+        // Playing asks for every step in turn, so not where each costs a
+        // request (Onshape's).
+        const player = design?.loadTimeline ? null : button('cad-play-button', '', '');
+        if (player) {
+            controls[1].after(player);
+            player.addEventListener('click', () => (playing ? stop() : start()));
+        }
         row.append(play, track);
         const marker = el('span', 'cad-marker');
         marker.tabIndex = 0;
@@ -2781,7 +2788,9 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         };
         // Sketches follow the marker as it moves; the model (meshing, or a
         // request) waits until it settles.
-        const go = (k, settle) => {
+        // Answers once the model shows that step: true, or false if it couldn't
+        // or something else was asked for since.
+        const go = async (k, settle, wait = 200) => {
             place(k);
             // (By name: a sketch, or a drawing such as FreeCAD's Draft
             // shapes, made after the marker.)
@@ -2791,34 +2800,67 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             if (at === total) {
                 viewer.rollBodies(null);
                 say('');
-                return;
+                return true;
             }
             const where = `Step ${at} of ${total}${at ? `: ${steps[at - 1].name}` : ''}.`;
             if (!design?.rollback) {
                 say(`${where} ${app.rollbackNote || 'Only sketches roll back in this file.'}`);
-                return;
+                return true;
             }
-            if (!settle) { say(where); return; }
-            say(`${where} Loading…`);
-            pending = setTimeout(async () => {
-                if (destroyed) return;
-                try {
-                    const state = await design.rollback(at);
-                    if (destroyed || mine !== token) return;
-                    viewer.rollBodies(state.bodies, state.replaces);
-                    say(state.note ? `${where} ${state.note}` : where);
-                } catch (error) {
-                    if (destroyed || mine !== token) return;
-                    say(`${where} Couldn't load this step: ${error.body?.message || error.message}.`);
-                }
-            }, 200);
+            if (!settle) { say(where); return false; }
+            say(playing ? where : `${where} Loading…`);
+            await new Promise((resolve) => { pending = setTimeout(resolve, wait); });
+            if (destroyed || mine !== token) return false;
+            try {
+                const state = await design.rollback(at);
+                if (destroyed || mine !== token) return false;
+                viewer.rollBodies(state.bodies, state.replaces);
+                say(state.note ? `${where} ${state.note}` : where);
+                return true;
+            } catch (error) {
+                if (destroyed || mine !== token) return false;
+                say(`${where} Couldn't load this step: ${error.body?.message || error.message}.`);
+                return false;
+            }
         };
-        cleanups.push(() => { clearTimeout(pending); token++; });
+        // Played as the editors do: a step at a time from the marker, or from
+        // the start when it is at the end. A long history goes faster, and a
+        // step that takes longer to work out is waited for.
+        let playing = null;
+        const pace = Math.max(150, Math.min(600, 30000 / total));
+        const showPlaying = () => {
+            if (!player) return;
+            player.innerHTML = playing ? icons.play.pause : icons.play.play;
+            player.title = playing ? 'Pause' : 'Play the history';
+            player.setAttribute('aria-label', player.title);
+            // Read out where it stops, not every step on the way.
+            note.setAttribute('aria-live', playing ? 'off' : 'polite');
+        };
+        const stop = () => {
+            if (!playing) return;
+            playing = null;
+            showPlaying();
+        };
+        const start = async () => {
+            const mine = playing = {};
+            showPlaying();
+            let next = at === total ? 0 : at + 1;
+            while (next <= total) {
+                const [shown] = await Promise.all([go(next, true, 0), new Promise((resolve) => { setTimeout(resolve, pace); })]);
+                if (destroyed || playing !== mine) return;
+                if (!shown) break;
+                next = at + 1;
+            }
+            stop();
+        };
+        showPlaying();
+        cleanups.push(() => { clearTimeout(pending); token++; playing = null; });
         // The marker moves in the page as it is dragged, which would drop
         // pointer capture, so the drag is followed on the window.
         marker.addEventListener('pointerdown', (event) => {
             if (event.button !== 0) return;
             event.preventDefault();
+            stop();
             marker.focus();
             marker.classList.add('is-dragging');
             const drag = new AbortController();
@@ -2844,6 +2886,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             if (to === undefined) return;
             event.preventDefault();
             event.stopPropagation();
+            stop();
             go(to, true);
         });
         place(total);

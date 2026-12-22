@@ -96,6 +96,8 @@ const playing = (d) => SVG(`<path d="${d}" fill="currentColor" stroke="currentCo
 const play = {
     first: playing('M4 3v10M12.5 3.5 6 8l6.5 4.5z'),
     back: playing('M11 3.5 4.5 8l6.5 4.5z'),
+    play: playing('M4 2.5 13 8l-9 5.5z'),
+    pause: playing('M4.5 3h2v10h-2zM9.5 3h2v10h-2z'),
     forward: playing('M5 3.5 11.5 8 5 12.5z'),
     last: playing('M12 3v10M3.5 3.5 10 8l-6.5 4.5z'),
 };

@@ -494,6 +494,77 @@ describe('the look', () => {
             await page.context().close();
         }
     });
+    test('the history plays from where it is, pauses, and stops at the end', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+        await drawn(page);
+        const play = page.getByRole('button', { name: 'Play the history' });
+        const pause = page.getByRole('button', { name: 'Pause' });
+        await play.waitFor();
+        // Every step the marker stops at, as it does.
+        await page.locator('.cad-marker').evaluate((marker) => {
+            window.stops = [];
+            new MutationObserver(() => window.stops.push(Number(marker.getAttribute('aria-valuenow')))).observe(marker, { attributeFilter: ['aria-valuenow'] });
+        });
+        const now = () => page.locator('.cad-marker').getAttribute('aria-valuenow').then(Number);
+        const total = Number(await page.locator('.cad-marker').getAttribute('aria-valuemax'));
+        await play.click();
+        await page.waitForFunction(() => window.stops.at(-1) >= 4);
+        await picture(page, 'playing');
+        await pause.click();
+        const paused = await now();
+        assert.ok(paused >= 4 && paused < total, `paused at ${paused} of ${total}`);
+        await page.waitForTimeout(1500);
+        assert.equal(await now(), paused);
+        // A step by hand stops it too.
+        await play.click();
+        await page.waitForFunction((k) => window.stops.at(-1) > k, paused);
+        await page.getByRole('button', { name: 'One step back (←)' }).click();
+        await play.waitFor();
+        const back = await now();
+        await page.waitForTimeout(1500);
+        assert.equal(await now(), back);
+        await play.click();
+        await page.waitForFunction((k) => window.stops.at(-1) === k, total, { timeout: 60_000 });
+        await play.waitFor();
+        await page.locator('.cad-step-note').waitFor({ state: 'hidden' });
+        const stops = (await page.evaluate(() => window.stops));
+        assert.deepEqual(stops.slice(0, paused + 1), Array.from({ length: paused + 1 }, (_, k) => k));
+        assert.deepEqual(stops.slice(stops.lastIndexOf(back)), Array.from({ length: total - back + 1 }, (_, k) => back + k));
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+    test("a history that is asked for step by step doesn't play", async () => {
+        // The viewer by itself, given what atlantis's Onshape plugin gives it.
+        const page = await browser.newPage();
+        const root = new URL('../../', import.meta.url);
+        await page.route('http://viewer.test/**', async (route) => {
+            const { pathname } = new URL(route.request().url());
+            if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">${JSON.stringify({ imports: {
+                three: '/node_modules/three/build/three.module.js', 'three/addons/': '/node_modules/three/examples/jsm/',
+                '@arcaege/unc': '/node_modules/@arcaege/unc/src/index.js', fzstd: '/node_modules/fzstd/esm/index.mjs',
+            } })}</script><link rel="stylesheet" href="/viewer/viewer.css"><div id="now" style="height:300px"></div><div id="later" style="height:300px"></div>` });
+            const body = await readFile(new URL(`.${pathname}`, root)).catch(() => null);
+            return body ? route.fulfill({ body, contentType: pathname.endsWith('.css') ? 'text/css' : 'text/javascript' }) : route.fulfill({ status: 404 });
+        });
+        await page.goto('http://viewer.test/');
+        await page.evaluate(async (stl) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            const steps = ['Sketch 1', 'Extrude 1'].map((name) => ({ name, title: name, kind: 'sketch', settings: [], parameters: [] }));
+            const open = () => createUnc().open(new File([new Uint8Array(stl)], 'box.stl'));
+            mount(document.getElementById('now'), { open: async () => Object.assign(await open(), { timeline: steps }) });
+            mount(document.getElementById('later'), { open: async () => Object.assign(await open(), { timeline: null, loadTimeline: async () => ({ steps }) }) });
+        }, [...stlBox([10, 20, 30])]);
+        const labels = async (id) => {
+            await page.locator(`#${id} .cad-play-button`).first().waitFor();
+            return page.locator(`#${id} .cad-play-button`).evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+        };
+        const now = await labels('now');
+        assert.equal(now[2], 'Play the history');
+        assert.deepEqual(await labels('later'), now.filter((label) => label !== 'Play the history'));
+        await page.close();
+    });
     test('the viewer on a phone', async () => {
         const page = await visit(home, { viewport: { width: 390, height: 844 } });
         await page.setInputFiles('#files', file('box.stl', stlBox([10, 20, 30])));

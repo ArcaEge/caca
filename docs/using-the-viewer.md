@@ -33,7 +33,7 @@ The keys S, O, E, I and F (section, overhang, exploded, isolate, full page) work
 
 A design from a server can leave some of itself for later. The viewer handles these when they are there:
 
-- `timeline: null` with `loadTimeline()`: asked for as the design opens, or when someone clicks, with `timelineOnClick` in `app`
+- `timeline: null` with `loadTimeline()`: asked for as the design opens, or when someone clicks, with `timelineOnClick` in `app`. Such a timeline has no play button, since each step would be a request
 - `loadSketches()`: a Sketches folder that fills in when they come
 
 atlantis's Onshape plugin does both.
