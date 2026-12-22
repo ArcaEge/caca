@@ -316,6 +316,35 @@ html.cad-locked { overflow: hidden; }
 /* The Display and Inspect menus in the toolbar. */
 .cad-root .cad-tool-menu { position: relative; display: inline-flex; }
 .cad-root .cad-tools:has([aria-expanded="true"]) { z-index: 6; }
+/* Which step the history marker is at, in the bottom right corner. A panel
+   open there has the corner, and this sits beside it, or under it where the
+   viewer is too narrow. */
+.cad-root .cad-step-note {
+    flex: none;
+    align-self: flex-end;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(420px, calc(100cqw - 16px));
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel-solid);
+    box-shadow: var(--cad-shadow);
+    color: var(--cad-ink);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.cad-root .cad-step-note[hidden] { display: none; }
+@container cad-stage (min-width: 781px) {
+    .cad-root .cad-panels:has(> .cad-dialog:not([hidden])) > .cad-step-note {
+        position: absolute;
+        right: calc(100% + 8px);
+        bottom: 0;
+        max-width: min(420px, calc(100cqw - 560px));
+    }
+}
+.cad-root .cad-stage:has(.cad-step-note:not([hidden])) .cad-motion { bottom: 48px; }
 /* What an assembly joint lets the selected part do. */
 .cad-root .cad-motion {
     position: absolute;
@@ -564,7 +593,6 @@ html.cad-locked { overflow: hidden; }
 }
 
 .cad-root .cad-step-label[hidden] { display: none; }
-.cad-root .cad-step-label.is-rolled { color: var(--cad-ink-2); }
 
 /* The history marker: the playback buttons, and the bar between steps that
    is dragged back to roll the design back. */

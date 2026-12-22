@@ -26,6 +26,8 @@ before(async () => {
         const { pathname } = new URL(request.url, 'http://x');
         const headers = pathname.startsWith('/open/') ? { 'Access-Control-Allow-Origin': '*' } : {};
         if (pathname.endsWith('.stl')) response.writeHead(200, { ...headers, 'Content-Length': stlBox([10, 20, 30]).length }).end(stlBox([10, 20, 30]));
+        // What a site does with a file only its members can have.
+        else if (pathname.endsWith('/members.f3d')) response.writeHead(302, { ...headers, Location: 'page' }).end();
         else if (pathname.endsWith('/page')) response.writeHead(200, { ...headers, 'Content-Type': 'text/html' }).end('<p>hello');
         else response.writeHead(404, headers).end();
     });
@@ -163,6 +165,13 @@ describe('opening links', () => {
         await page.getByText("There's no file at that link.").waitFor();
         await paste(page, `http://127.0.0.1:${filesPort}/closed/page`);
         await page.getByText('That link opens a web page, not a file.').waitFor();
+        for (const where of ['open', 'closed']) {
+            await paste(page, 'nothing');
+            await page.getByText("That isn't a link").waitFor();
+            await paste(page, `http://127.0.0.1:${filesPort}/${where}/members.f3d`);
+            await page.getByText('That file probably needs a sign-in.').waitFor();
+            assert.equal(await page.locator('#status-link').isVisible(), true);
+        }
         await paste(page, 'https://cad.onshape.com/documents/abc');
         await page.getByText('Export it as STEP and drop that in.').waitFor();
         await page.context().close();
@@ -210,6 +219,34 @@ describe('the look', () => {
             await picture(page, `long-timeline-${viewport.width}`);
             assert.ok(sizes.page <= sizes.window && sizes.view <= sizes.window, `the page grew: ${JSON.stringify(sizes)}`);
             assert.ok(sizes.steps > 100 && sizes.inside > sizes.steps, `the timeline doesn't scroll: ${JSON.stringify(sizes)}`);
+            await page.context().close();
+        }
+    });
+    test('the history note floats in the corner and moves nothing', async () => {
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+            const page = await visit(home, { viewport });
+            await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+            await drawn(page);
+            await page.locator('.cad-play-button').first().waitFor();
+            const box = (selector) => page.locator(selector).evaluate((node) => { const { left, top, right, bottom } = node.getBoundingClientRect(); return { left, top, right, bottom }; });
+            const stage = await box('.cad-stage');
+            const timeline = await box('.cad-timeline');
+            await page.locator('.cad-play-button').nth(1).click();
+            const note = page.locator('.cad-step-note');
+            await note.waitFor();
+            assert.match(await note.textContent(), /^Step \d+ of \d+/);
+            assert.deepEqual([await box('.cad-stage'), await box('.cad-timeline')], [stage, timeline]);
+            const corner = await box('.cad-step-note');
+            assert.ok(Math.abs(stage.right - corner.right - 8) < 1.5 && Math.abs(stage.bottom - corner.bottom - 8) < 1.5 && corner.left >= stage.left, JSON.stringify({ stage, corner }));
+            await page.waitForTimeout(1500);
+            await picture(page, `history-note-${viewport.width}`);
+            await page.locator('.cad-step').first().click();
+            const panel = await box('.cad-panels > .cad-dialog:not([hidden])');
+            const beside = await box('.cad-step-note');
+            assert.ok(beside.right <= panel.left || beside.top >= panel.bottom, `the note covers the panel: ${JSON.stringify({ panel, beside })}`);
+            await picture(page, `history-note-panel-${viewport.width}`);
+            await page.locator('.cad-play-button').last().click();
+            await note.waitFor({ state: 'hidden' });
             await page.context().close();
         }
     });

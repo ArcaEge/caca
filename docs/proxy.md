@@ -20,7 +20,7 @@ It is only for that. It fetches whatever address a stranger types, from inside y
 | For each visitor | 30 links a minute, 4 at once |
 | For everyone | 32 at once |
 
-**It passes nothing on.** No cookies, sign-ins or addresses go to the site, and only the file, its size and its name come back.
+**It passes nothing on.** No cookies, sign-ins or addresses go to the site (so a file that needs a sign-in, such as one uploaded to atlantis, has to be downloaded and dropped in), and only the file, its size and its name come back.
 
 **What it sends can't run.** The file arrives as a plain download with a policy that turns off scripts, so opening a `/proxy` address in a tab can't run anything as this site.
 

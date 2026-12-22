@@ -26,6 +26,7 @@ export const markup = ({ pane = 'Browser', up = 'Which axis points up', timeline
             ${panel('section', 'Section analysis')}
             ${panel('overhang', 'Overhang analysis')}
             ${panel('explode', 'Exploded view')}
+            <p class="cad-step-note" data-cad-step-note role="status" hidden></p>
         </div>
         <div class="cad-tools" data-cad-tools>
             ${tool('data-cad-mode="translate" aria-pressed="true"', 'Drag the arrows to move', 'Move')}

@@ -16,13 +16,18 @@ export class LinkError extends Error {
 }
 
 const PAGE = "That link opens a web page, not a file. Paste the file's own download link.";
+// A link that names a file and still opens a page is mostly one that only
+// works for someone signed in: nothing here can sign in for them.
+const SIGN_IN = 'That file probably needs a sign-in. Open the link to download it, then drop it here.';
+const isPage = (response) => /^\s*(text\/html|application\/xhtml\+xml)\b/i.test(response.headers.get('Content-Type') || '');
 const previewable = (name) => Boolean(name) && (Boolean(kindOf(name)) || /\.zip$/i.test(name));
 
 // The proxy marks its answers, so that a host with no proxy (which answers
 // with a page or a 404) isn't taken for one.
-async function askProxy(url, signal) {
+async function askProxy(url, page, signal) {
     const response = await fetch(`proxy?url=${encodeURIComponent(url)}`, { signal }).catch((error) => { if (signal?.aborted) throw error; return null; });
     if (!response?.headers.has('X-Caca-Proxy')) return null;
+    if (response.status === 415) throw page;
     if (!response.ok) throw new LinkError((await response.json().catch(() => ({}))).error || "The server couldn't fetch that link.", { link: url });
     return response;
 }
@@ -33,20 +38,21 @@ export async function fetchLink(text, { signal, onProgress } = {}) {
     if (direct.refuse) throw new LinkError(direct.refuse);
 
     async function get(url) {
+        const page = new LinkError(previewable(direct.name) || previewable(addressName(url)) ? SIGN_IN : PAGE, { link: text });
         // A page can't tell why a site kept it out, or whether the site is
         // there at all: every such failure is the same error.
         let response = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch((error) => { if (signal?.aborted) throw error; return null; });
-        response ??= await askProxy(url, signal);
+        response ??= await askProxy(url, page, signal);
         if (!response) throw new LinkError("This site doesn't let other pages download its files. Download it, then drop it here.", { link: text });
         if (!response.ok) {
             throw new LinkError(response.status === 404 ? "There's no file at that link." : `The site wouldn't give that file (${response.status}).`, { link: text });
         }
+        if (isPage(response)) { await response.body?.cancel(); throw page; }
         const sent = response.headers.get('X-File-Name');
         const name = [direct.name, sent && decodeURIComponent(sent), dispositionName(response.headers.get('Content-Disposition')), addressName(response.url.includes('/proxy?') ? url : response.url), addressName(url)].find(previewable);
         if (!name) {
             await response.body?.cancel();
-            const page = /^text\/html/i.test(response.headers.get('Content-Type') || '');
-            throw new LinkError(page ? PAGE : "Can't tell what kind of file that is. Download it, then drop it here.", { link: text });
+            throw new LinkError("Can't tell what kind of file that is. Download it, then drop it here.", { link: text });
         }
         return { name, buffer: await download(url, onProgress, { signal, fetch: async () => response }) };
     }

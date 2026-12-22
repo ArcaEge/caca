@@ -194,6 +194,26 @@ a { color: inherit; text-underline-offset: 3px; }
 .view .cad-root .cad-pane-title, .view .cad-root .cad-dialog-title { text-transform: none; letter-spacing: 0; }
 .view .cad-root { font-size: 14px; }
 
+/* A whole page has room for a bigger browser than a card does. */
+.view .cad-root .cad-browser { width: 300px; font-size: 15px; }
+.view .cad-root .cad-browser .cad-pane-title { padding: 7px 10px; font-size: 14px; }
+.view .cad-root .cad-browser .cad-row { height: 28px; gap: 4px; }
+.view .cad-root .cad-browser .cad-row button { width: 21px; height: 21px; }
+.view .cad-root .cad-browser .cad-bulb-gap { width: 21px; }
+.view .cad-root .cad-browser .cad-row button svg { width: 19px; height: 19px; }
+.view .cad-root .cad-browser .cad-icon svg { width: 18px; height: 18px; }
+.view .cad-root .cad-browser .cad-children { padding-left: 18px; }
+.view .cad-root .cad-browser .cad-count,
+.view .cad-root .cad-browser .cad-note,
+.view .cad-root .cad-browser .cad-node.is-unavailable > .cad-row .cad-count { font-size: 13px; }
+.view .cad-root .cad-status { padding-left: 320px; }
+.view .cad-root .cad-tools { max-width: calc(100% - 324px); }
+@media (max-width: 720px) {
+    .view .cad-root .cad-browser { width: 200px; }
+    .view .cad-root .cad-status { padding-left: 216px; }
+    .view .cad-root .cad-tools { max-width: calc(100% - 216px); }
+}
+
 @media (max-width: 860px) {
     .view .cad-files { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 30%) minmax(0, 1fr); }
     .view .cad-files .cad-files-pane { border-right: 0; border-bottom: 1px solid var(--line); }

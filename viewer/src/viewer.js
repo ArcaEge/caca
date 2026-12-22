@@ -2656,7 +2656,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
             event.preventDefault();
             track.scrollLeft += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
         }, { passive: false });
-        historyMarker(steps, viewer, design, track, label, items);
+        historyMarker(steps, viewer, design, track, items);
     }
 
     // The history marker: dragged back along the timeline (or moved by
@@ -2665,7 +2665,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
     // it hidden; where the reader can say how the model looked then (a
     // FreeCAD file keeps each feature's shape, Onshape can be asked), the
     // model rolls back too, once the marker stops.
-    function historyMarker(steps, viewer, design, track, label, items) {
+    function historyMarker(steps, viewer, design, track, items) {
         const total = steps.length;
         if (!viewer || !total || design?.noRollback) return;
         const row = el('div', 'cad-timeline-row');
@@ -2693,10 +2693,11 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
         marker.setAttribute('aria-valuemax', String(total));
         let token = 0;
         let pending = null;
+        // Said over the model's corner, so nothing moves when it comes and goes.
+        const note = host.querySelector('[data-cad-step-note]');
         const say = (text) => {
-            showText(label, text);
-            label.hidden = !text;
-            label.classList.toggle('is-rolled', Boolean(text));
+            showText(note, text);
+            note.hidden = !text;
         };
         const place = (k) => {
             at = Math.max(0, Math.min(total, k));
