@@ -70,13 +70,6 @@ async function press(page, key) {
 for (const theme of ['light', 'dark']) {
     const page = await visit(theme);
     await picture(page, theme === 'light' ? 'start' : 'start-dark');
-    const names = page.locator('.block-people');
-    for (const state of ['plain', 'hover']) {
-        if (state === 'hover') await names.hover({ position: { x: 300, y: 14 } });
-        await page.waitForTimeout(800);
-        const bytes = await names.screenshot({ type: 'jpeg', quality: 92 });
-        console.log(`PIC ${theme}-${state}.png\n${bytes.toString('base64').replace(/.{1,3000}/g, 'B64 $&\n')}`);
-    }
     await page.context().close();
 }
 for (const theme of ['light', 'dark']) {
