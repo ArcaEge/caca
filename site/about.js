@@ -18,7 +18,7 @@ export function people(contributors) {
 export function peopleRow(logins) {
     if (!logins.length) return '';
     const links = logins.map((login) => `<li><a href="https://github.com/${login}" target="_blank" rel="noopener noreferrer">${login}</a></li>`);
-    return `<div class="block-row block-people"><span id="people">Made by</span><ul aria-labelledby="people">${links.join('')}</ul></div>`;
+    return `<div class="block-row block-people"><span id="people">Made with 🚀✨ by</span><ul aria-labelledby="people">${links.join('')}</ul></div>`;
 }
 
 // Asks GitHub, with GITHUB_TOKEN if there is one: without it, a machine gets 60
