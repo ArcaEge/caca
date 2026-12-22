@@ -35,6 +35,7 @@ Every [release](https://github.com/ArcaEge/caca/releases) has the built site as 
 npm install
 npm run build
 ```
+
 Nothing else is needed: no special headers, no rewrites. Links from sites that keep other pages out can't be opened there, and the page says to download the file instead.
 
 ### GitHub Pages

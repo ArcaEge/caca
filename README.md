@@ -7,6 +7,16 @@ Cool Awesome CAD Audit tool: drop in a CAD file and look inside it, in your brow
 
 It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, or from a link. You get the parts, the timeline (and the design at any step of it), measuring, sections, overhangs and an exploded view. Files from your computer stay on it.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/viewer-dark.png">
+  <img alt="A motor bracket open in caca, with its parts on the left and its timeline along the bottom" src="docs/images/viewer-light.png">
+</picture>
+
+| | |
+| --- | --- |
+| ![The bracket cut in half, with the cut faces in red](docs/images/section.png) Cut it open | ![The motor pulled out of the bracket](docs/images/exploded.png) Pull it apart |
+| ![The bracket as it was after its sixth step, with that step's settings](docs/images/timeline.png) Go back through its timeline | ![A round edge picked, with its diameter, radius and length](docs/images/measure.png) Measure it |
+
 [unc](https://github.com/ArcaEge/unc) reads the files. This draws them.
 
 ## Run it

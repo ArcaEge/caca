@@ -40,7 +40,6 @@ async function press(page, key) {
 
 for (const theme of ['light', 'dark']) {
     const page = await visit(theme);
-    await picture(page, `start-${theme}`);
     await open(page);
     await picture(page, `viewer-${theme}`);
     await page.context().close();
