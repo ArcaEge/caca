@@ -28,50 +28,50 @@
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --film: #1c2925;
-    --film-low: #121c19;
-    --paper: #22312c;
-    --paper-2: #2c3d37;
-    --ink: #e6f0eb;
-    --ink-2: #adc0b7;
-    --ink-3: #869b91;
-    --line: #4d6359;
-    --line-soft: #384a43;
+    --film: #2d3944;
+    --film-low: #2b3742;
+    --paper: #222c35;
+    --paper-2: #2c3843;
+    --ink: #e9eef2;
+    --ink-2: #b3bfc9;
+    --ink-3: #8d9ba7;
+    --line: #4d5c69;
+    --line-soft: #394753;
     --red: #ff7a63;
-    --red-soft: #50302a;
+    --red-soft: #50322e;
     --on-red: #21100c;
     --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-    --edge: #0c1512;
-    --wire: #cfe5da;
-    --grid: #33453e;
-    --grid-major: #465c53;
-    --cube: #d5e0da;
-    --cube-rim: #b3c3bb;
+    --edge: #0a0d10;
+    --wire: #d3dfe9;
+    --grid: #3a4651;
+    --grid-major: #4b5863;
+    --cube: #d9dfe4;
+    --cube-rim: #b7c0c8;
 }
 
 /* No choice made: the system's. The same values as the dark theme above. */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
         color-scheme: dark;
-        --film: #1c2925;
-        --film-low: #121c19;
-        --paper: #22312c;
-        --paper-2: #2c3d37;
-        --ink: #e6f0eb;
-        --ink-2: #adc0b7;
-        --ink-3: #869b91;
-        --line: #4d6359;
-        --line-soft: #384a43;
+        --film: #2d3944;
+        --film-low: #2b3742;
+        --paper: #222c35;
+        --paper-2: #2c3843;
+        --ink: #e9eef2;
+        --ink-2: #b3bfc9;
+        --ink-3: #8d9ba7;
+        --line: #4d5c69;
+        --line-soft: #394753;
         --red: #ff7a63;
-        --red-soft: #50302a;
+        --red-soft: #50322e;
         --on-red: #21100c;
         --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-        --edge: #0c1512;
-        --wire: #cfe5da;
-        --grid: #33453e;
-        --grid-major: #465c53;
-        --cube: #d5e0da;
-        --cube-rim: #b3c3bb;
+        --edge: #0a0d10;
+        --wire: #d3dfe9;
+        --grid: #3a4651;
+        --grid-major: #4b5863;
+        --cube: #d9dfe4;
+        --cube-rim: #b7c0c8;
     }
 }
 

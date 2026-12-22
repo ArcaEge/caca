@@ -198,7 +198,7 @@ describe('the look', () => {
         await page.selectOption('#theme', 'dark');
         await page.waitForTimeout(300);
         await picture(page, 'viewer-dark');
-        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cad-tools .cad-tool')).color), 'rgb(230, 240, 235)');
+        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cad-tools .cad-tool')).color), 'rgb(233, 238, 242)');
         await page.reload();
         assert.equal(await page.locator('#theme').inputValue(), 'dark');
         assert.ok(before_.length > 100);

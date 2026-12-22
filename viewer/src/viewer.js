@@ -4,6 +4,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { measure } from '@arcaege/unc';
 import { button, decorate, el, reicon, relabel, showText } from './dom.js';
 import { iconSet } from './icons.js';
+import { light } from './light.js';
 import { markup } from './markup.js';
 import { bodyObject, centreOfMass, massOf, planeObject, planeQuad, sketchObject } from './objects.js';
 import { FUSION } from './programs.js';
@@ -195,14 +196,12 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         let camera = orthographic;
         const halfFov = THREE.MathUtils.degToRad(perspective.fov) / 2;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        cleanups.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
+        cleanups.push(() => { lightsOut(); renderer.dispose(); renderer.forceContextLoss(); });
         renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         stage.prepend(renderer.domElement);
-        three.add(new THREE.HemisphereLight(0xffffff, 0x8a96a3, 1.6));
-        const key = new THREE.DirectionalLight(0xffffff, 1.4);
-        camera.add(key);
-        key.position.set(1, 2, 3);
+        const { lamp, dispose: lightsOut } = light(three, renderer);
+        camera.add(lamp);
         three.add(perspective, orthographic);
 
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -1521,7 +1520,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             to.near = from.near;
             to.far = Math.max(from.far, offset.length() * 20);
             to.updateProjectionMatrix();
-            to.add(key);
+            to.add(lamp);
             camera = to;
             controls.object = camera;
             gizmo.camera = camera;

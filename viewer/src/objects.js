@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { measure } from '@arcaege/unc';
 import { vector } from './text.js';
+import { FINISH } from './light.js';
 
 // What unc gives, as three.js objects.
 
@@ -54,7 +55,7 @@ export function bodyObject(body, label, paint) {
     const group = new THREE.Group();
     const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
         color: body.colors ? 0xffffff : color, vertexColors: Boolean(body.colors),
-        metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide,
+        ...FINISH, side: THREE.DoubleSide,
         // Pushed back a little so the edges drawn on its faces stay visible.
         polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
         // A see-through appearance (glass, clear plastic), where the file
