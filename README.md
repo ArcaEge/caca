@@ -24,6 +24,7 @@ It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF
 | ![A zip's files listed beside the bracket from it](docs/images/zip.png) Look through a zip | ![The bracket see-through, with the ways to draw it in a menu](docs/images/display.png) See inside it |
 | ![A zip's readme laid out, with a table, a callout and code in colours](docs/images/markdown.png) Read its notes | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start-dark.png"><img alt="The start page, with a bracket drawn in dashed lines and its sizes" src="docs/images/start.png"></picture> Drop a file in, or paste a link |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/code-dark.png"><img alt="A sketch for an Arduino, with its lines numbered and in colours" src="docs/images/code.png"></picture> Read its code | ![Two gears, lit like a studio](docs/images/gears.png) Turn it around |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/repo-dark.png"><img alt="caca's own repo, with its files listed beside the bracket from it" src="docs/images/repo.png"></picture> Look through a git repo | |
 
 [unc](https://github.com/ArcaEge/unc) reads the files. This draws them.
 

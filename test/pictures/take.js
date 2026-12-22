@@ -141,6 +141,16 @@ for (const theme of ['light', 'dark']) {
     await picture(page, theme === 'light' ? 'code' : 'code-dark');
     await page.context().close();
 }
+// This repo, from GitHub itself.
+for (const theme of ['light', 'dark']) {
+    const page = await visit(theme);
+    await page.fill('#link', 'https://github.com/ArcaEge/caca.git');
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await page.locator('.cad-stage > canvas').waitFor({ timeout: 90_000 });
+    await page.waitForTimeout(2000);
+    await picture(page, theme === 'light' ? 'repo' : 'repo-dark');
+    await page.context().close();
+}
 {
     const page = await visit('dark');
     await open(page);

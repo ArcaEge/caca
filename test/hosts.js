@@ -12,6 +12,8 @@ const REPOS = [
     'https://github.com/ArcaEge/caca.git',
     'https://github.com/ArcaEge/caca/tree/main/test/pictures',
     'https://github.com/FreeCAD/FreeCAD-library',
+    // Its designs are in Git LFS.
+    'https://github.com/system76/virgo',
     'https://gitlab.com/M4x__/rainbow-butterfly-snap-fit-case.git',
     'https://gitlab.com/open-la-deps/forks/equipment/PocketPCR',
     'https://bitbucket.org/terawattindustries/mendelmax-15-lm8uu/src/master/',
@@ -67,10 +69,17 @@ async function open(address, colorScheme, name) {
 }
 
 const given = process.argv.slice(2);
-for (const [k, address] of (given.length ? given : REPOS).entries()) {
+const jobs = (given.length ? given : REPOS).flatMap((address, k) => {
     const name = `${String(k + 1).padStart(2, '0')}-${address.replace(/^https?:\/\//, '').replace(/[^\w.-]+/g, '-')}`.slice(0, 80);
-    for (const theme of ['light', 'dark']) await open(address, theme, `${name}-${theme}`).catch((error) => { console.log(`NO  ${address}\n    ${error.message.split('\n')[0]}`); });
-}
+    // In both themes for the first, and for any asked for.
+    return (given.length || !k ? ['light', 'dark'] : ['light']).map((theme) => [address, theme, `${name}-${theme}`]);
+});
+await Promise.all(Array.from({ length: 3 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+        const [address] = job;
+        await open(...job).catch((error) => { console.log(`NO  ${address}\n    ${error.message.split('\n')[0]}`); });
+    }
+}));
 await browser.close();
 server.closeAllConnections();
 server.close();
