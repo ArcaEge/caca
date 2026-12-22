@@ -264,7 +264,7 @@ describe('the look', () => {
     });
     test('the list of files is dragged wider, and stays so', async () => {
         const page = await visit();
-        const zip = file('project.zip', zipOf({ 'box.stl': stlBox([10, 20, 30]), 'other.stl': stlBox([1, 2, 3]) }));
+        const zip = file('project.zip', zipOf({ 'cad/box.step': stepBox([10, 20, 30]), 'print/box.stl': stlBox([10, 20, 30]) }));
         await page.setInputFiles('#files', zip);
         await drawn(page);
         const width = () => page.locator('.cad-files-pane').evaluate((node) => node.getBoundingClientRect().width);
