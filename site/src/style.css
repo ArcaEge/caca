@@ -11,6 +11,8 @@ html, body { height: 100%; margin: 0; }
 
 body {
     display: grid;
+    /* Never wider than the window, however long the timeline is. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     background: var(--film);
     color: var(--ink);

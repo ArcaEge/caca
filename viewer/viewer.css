@@ -575,7 +575,9 @@ html.cad-locked { overflow: hidden; }
     min-width: 0;
 }
 
-.cad-root .cad-timeline-row > .cad-steps { flex: 1; }
+/* (No width of its own, so a long timeline scrolls instead of stretching the
+   page around the viewer.) */
+.cad-root .cad-timeline-row > .cad-steps { flex: 1; width: 0; }
 
 .cad-root .cad-play {
     display: inline-flex;

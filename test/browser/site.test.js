@@ -195,6 +195,24 @@ describe('the look', () => {
         assert.ok(before_.length > 100);
         await page.context().close();
     });
+    test('a long timeline scrolls instead of stretching the page', async () => {
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+            const page = await visit(home, { viewport });
+            await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+            await drawn(page);
+            await page.locator('.cad-step').first().waitFor();
+            const sizes = await page.evaluate(() => {
+                const steps = document.querySelector('.cad-steps');
+                const step = steps.querySelector('.cad-step');
+                for (let i = 0; i < 200; i++) steps.append(step.cloneNode(true));
+                return { page: document.documentElement.scrollWidth, window: innerWidth, view: document.querySelector('.cad').getBoundingClientRect().width, inside: steps.scrollWidth, steps: steps.clientWidth };
+            });
+            await picture(page, `long-timeline-${viewport.width}`);
+            assert.ok(sizes.page <= sizes.window && sizes.view <= sizes.window, `the page grew: ${JSON.stringify(sizes)}`);
+            assert.ok(sizes.steps > 100 && sizes.inside > sizes.steps, `the timeline doesn't scroll: ${JSON.stringify(sizes)}`);
+            await page.context().close();
+        }
+    });
     test('the viewer on a phone', async () => {
         const page = await visit(home, { viewport: { width: 390, height: 844 } });
         await page.setInputFiles('#files', file('box.stl', stlBox([10, 20, 30])));
