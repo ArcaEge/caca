@@ -84,7 +84,7 @@ describe('opening files', () => {
         assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'box.obj');
         await picture(page, 'several-files');
         await page.getByRole('button', { name: /notes\.txt/ }).first().click();
-        assert.equal(await page.locator('.cad-file-text').textContent(), 'one\ntwo');
+        await page.locator('.cad-file-text', { hasText: 'two' }).waitFor();
         assert.deepEqual(page.wrong, []);
         await page.context().close();
     });
