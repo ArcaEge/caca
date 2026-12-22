@@ -92,6 +92,7 @@ a { color: inherit; text-underline-offset: 3px; }
     line-height: 1.02;
     text-wrap: balance;
 }
+.drop-note { margin: 10px 0 0; color: var(--ink-2); font-size: 19px; }
 
 /* The part that isn't there yet, in phantom lines. It is drawn solid while a
    file is held over the page. */
@@ -179,6 +180,7 @@ a { color: inherit; text-underline-offset: 3px; }
 @media (max-width: 860px) {
     .sheet { display: flex; flex-direction: column; margin: 8px; }
     .drop { flex: 1 0 auto; padding: 22px 18px; }
+    .drop-note { font-size: 17px; }
     .phantom { width: min(74%, 300px); margin-bottom: 14px; }
     .block { align-self: stretch; border-left: 0; }
     .bar { gap: 10px; padding: 6px 10px; }
