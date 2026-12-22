@@ -675,12 +675,32 @@ html.cad-locked { overflow: hidden; }
     .cad-root .cad-cube { top: 76px; transform: scale(0.8); transform-origin: top right; }
 }
 
+/* The button on a row that opens its properties, those panels, and the picture
+   some programs save in a file. */
+.cad-root .cad-row .cad-info { opacity: 0.55; }
+.cad-root .cad-row:hover .cad-info,
+.cad-root .cad-row .cad-info:focus-visible { opacity: 1; color: var(--cad-pick-line); }
+.cad-root .cad-sheet .cad-param-value { min-width: 96px; }
+.cad-root .cad-sheet .cad-param[title] { cursor: help; }
+.cad-root .cad-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 240px;
+    object-fit: contain;
+    border: 1px solid var(--cad-line-soft);
+    border-radius: 3px;
+    background: #fff;
+}
+.cad-root .cad-status.has-picture { flex-direction: column; gap: 10px; }
+.cad-root .cad-picture.is-stage { width: auto; max-width: min(100%, 420px); max-height: 70%; }
+
 /* ---------- Several files, such as an archive's ---------- */
 
 /* Folders and files as a tree, with the picked one's preview underneath. */
 .cad-root .cad-files { border-top: 1px solid var(--cad-line-soft); color: var(--cad-ink); }
 
-.cad-root .cad-files-files {
+.cad-root .cad-files-pane {
     max-height: 260px;
     overflow: auto;
     padding: 6px 0;
@@ -693,19 +713,6 @@ html.cad-locked { overflow: hidden; }
     color: var(--cad-ink-2);
 }
 .cad-root .cad-files-status[hidden] { display: none; }
-
-.cad-root .cad-files-load {
-    margin: 4px 12px 8px;
-    padding: 5px 12px;
-    font: inherit;
-    font-size: 12.5px;
-    color: var(--cad-ink);
-    background: var(--cad-head);
-    border: 1px solid var(--cad-line);
-    border-radius: 4px;
-    cursor: pointer;
-}
-.cad-root .cad-files-load:hover { background: var(--cad-hover); }
 
 .cad-root .cad-files-tree,
 .cad-root .cad-files-children { list-style: none; margin: 0; padding: 0; }

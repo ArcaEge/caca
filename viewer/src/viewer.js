@@ -2559,7 +2559,7 @@ if (uSection > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);`);
                 : 'This feature has no numeric parameters.'));
         }
         const notes = [];
-        if (lit) notes.push('Shown in orange in the canvas.');
+        if (lit) notes.push('Lit up in the canvas.');
         notes.push(app.featureNote(step));
         body.append(el('p', 'cad-dialog-note', notes.join(' ')));
         dialog.replaceChildren(head, body);
