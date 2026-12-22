@@ -144,6 +144,30 @@ describe('opening files', () => {
         await page.context().close();
     });
 
+    test('callouts, as GitHub and Obsidian write them', async () => {
+        const page = await visit();
+        const text = [
+            '> [!NOTE]', '> Uses **M3** screws.', '', '> [!danger] Mind the *blade*', '> It is sharp.', '>', '> - Gloves', '',
+            '> [!tip]- Folded', '> Hidden at first.', '', '> [!IMPORTANT]', '> Read this.', '', '> [!warning] Only a title', '', '> [!made-up] <img src=x onerror="window.ran=1">Odd', '> Still shown.', '',
+            '> Just a quote, with [!NOTE] in it.',
+        ].join('\n');
+        await page.setInputFiles('#files', file('notes.md', text));
+        const boxes = page.locator('.callout');
+        await boxes.first().waitFor();
+        assert.deepEqual(await boxes.evaluateAll((all) => all.map((box) => box.className.replace('callout is-', ''))), ['note', 'caution', 'tip', 'important', 'warning', 'note']);
+        assert.deepEqual(await page.locator('.callout-title').evaluateAll((all) => all.map((title) => title.textContent.trim())), ['Note', 'Mind the blade', 'Folded', 'Important', 'Only a title', 'xOdd']);
+        assert.equal(await boxes.nth(0).locator('p:not(.callout-title)').textContent(), 'Uses M3 screws.');
+        assert.equal(await boxes.nth(1).locator('.callout-title em').textContent(), 'blade');
+        assert.equal(await boxes.nth(1).locator('li').count(), 1);
+        assert.equal(await page.getByText('Hidden at first.').isVisible(), false);
+        await page.getByText('Folded').click();
+        assert.equal(await page.getByText('Hidden at first.').isVisible(), true);
+        assert.equal(await page.locator('blockquote').count(), 1);
+        assert.equal(await page.evaluate(() => window.ran), undefined);
+        await picture(page, 'callouts');
+        await page.context().close();
+    });
+
     test('code is in colours, and plain text stays plain', async () => {
         const page = await visit();
         await page.setInputFiles('#files', file('case.scad', '// <img src=x onerror=1>\nfor (i = [0:3]) cube(10);\n'));
@@ -243,6 +267,16 @@ describe('opening links', () => {
 });
 
 describe('the look', () => {
+    test('a link to it has a picture to show', async () => {
+        const page = await visit();
+        const said = await page.locator('meta[property="og:image"]').getAttribute('content');
+        const image = await page.request.get(new URL(new URL(said).pathname.slice(1), home).href);
+        assert.equal(image.status(), 200);
+        assert.equal(image.headers()['content-type'], 'image/png');
+        assert.deepEqual([(await image.body()).readUInt32BE(16), (await image.body()).readUInt32BE(20)], [1200, 630]);
+        await page.context().close();
+    });
+
     test('start page, light, dark and on a phone', async () => {
         for (const [name, options] of [['start-light', {}], ['start-dark', { colorScheme: 'dark' }], ['start-phone', { viewport: { width: 390, height: 844 } }]]) {
             const page = await visit(home, options);

@@ -1,4 +1,9 @@
-# caca
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img alt="caca" src="docs/images/logo.svg" height="72">
+  </picture>
+</h1>
 
 > [!WARNING]
 > this is entirely vibecoded, do with that what you will. no promises on quality, I just needed a quick tool

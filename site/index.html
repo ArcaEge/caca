@@ -7,11 +7,23 @@
     <meta name="description" content="Look inside Fusion, FreeCAD, SolidWorks, STEP and other CAD files in your browser.">
     <meta name="referrer" content="no-referrer">
     <link rel="icon" type="image/svg+xml" href="./src/icon.svg">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <!-- What a link to caca shows. Sites want the picture's whole address. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="caca">
+    <meta property="og:title" content="caca, the Cool Awesome CAD Audit tool">
+    <meta property="og:description" content="Look inside Fusion, FreeCAD, SolidWorks, STEP and other CAD files in your browser.">
+    <meta property="og:image" content="https://caca.arcaege.dev/link-preview.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="caca's logo, a poop drawn in section, with its sizes">
+    <meta name="twitter:card" content="summary_large_image">
     <script type="module" src="./src/main.js"></script>
 </head>
 <body>
     <header class="bar">
-        <a class="bar-name" href="./">caca</a>
+        <a class="bar-name" href="./"><svg class="bar-mark" viewBox="1 0 62 62" aria-hidden="true"><defs><clipPath id="mark-m0"><path d="M13 43.3L51 41.7A8 8 0 0 1 51 57.7L13 59.3A8 8 0 0 1 13 43.3Z"/></clipPath><clipPath id="mark-m1"><path d="M18.9 28.25L45.1 27.15A7.4 7.4 0 0 1 45.1 41.95L18.9 43.05A7.4 7.4 0 0 1 18.9 28.25Z"/></clipPath><clipPath id="mark-m2"><path d="M26 27.95A6.1 6.1 0 0 1 25.6 15.9C31.5 15 34.4 11 31.4 4.2C40.6 5.4 47 12.2 46.2 19.5C45.6 24.7 42.6 27.2 38.5 27.4Z"/></clipPath><clipPath id="mark-cut"><path d="M32-2h34v68H32z"/></clipPath></defs><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3.6"><g clip-path="url(#mark-cut)" stroke-width="2.3" class="bar-mark-cut"><path clip-path="url(#mark-m0)" d="M-40 64l64-64M-32.8 64l64-64M-25.6 64l64-64M-18.4 64l64-64M-11.2 64l64-64M-4 64l64-64M3.2 64l64-64M10.4 64l64-64M17.6 64l64-64M24.8 64l64-64M32 64l64-64M39.2 64l64-64M46.4 64l64-64M53.6 64l64-64M60.8 64l64-64"/><path clip-path="url(#mark-m1)" d="M-36.4 64l64-64M-29.2 64l64-64M-22 64l64-64M-14.8 64l64-64M-7.6 64l64-64M-0.4 64l64-64M6.8 64l64-64M14 64l64-64M21.2 64l64-64M28.4 64l64-64M35.6 64l64-64M42.8 64l64-64M50 64l64-64M57.2 64l64-64M64.4 64l64-64"/><path clip-path="url(#mark-m2)" d="M-40 64l64-64M-32.8 64l64-64M-25.6 64l64-64M-18.4 64l64-64M-11.2 64l64-64M-4 64l64-64M3.2 64l64-64M10.4 64l64-64M17.6 64l64-64M24.8 64l64-64M32 64l64-64M39.2 64l64-64M46.4 64l64-64M53.6 64l64-64M60.8 64l64-64"/></g><path d="M13 43.3L51 41.7A8 8 0 0 1 51 57.7L13 59.3A8 8 0 0 1 13 43.3Z"/><path d="M18.9 28.25L45.1 27.15A7.4 7.4 0 0 1 45.1 41.95L18.9 43.05A7.4 7.4 0 0 1 18.9 28.25Z"/><path d="M26 27.95A6.1 6.1 0 0 1 25.6 15.9C31.5 15 34.4 11 31.4 4.2C40.6 5.4 47 12.2 46.2 19.5C45.6 24.7 42.6 27.2 38.5 27.4Z"/><path clip-path="url(#mark-m0)" d="M32 0v64"/><path clip-path="url(#mark-m1)" d="M32 0v64"/><path clip-path="url(#mark-m2)" d="M32 0v64"/></g></svg>caca</a>
         <p class="bar-file" id="file" hidden></p>
         <p class="bar-summary" id="summary" hidden></p>
         <button type="button" class="bar-button" id="another" hidden>Open another</button>

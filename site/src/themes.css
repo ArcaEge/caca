@@ -29,6 +29,7 @@
     --code-text: #2f6b2c;
     --code-value: #8a4b00;
     --code-name: #1f5c8a;
+    --important: #6d3fa8;
 }
 
 :root[data-theme="dark"] {
@@ -57,6 +58,7 @@
     --code-text: #a5d49a;
     --code-value: #ecc07c;
     --code-name: #8fc6f2;
+    --important: #c5a6f7;
 }
 
 /* No choice made: the system's. The same values as the dark theme above. */
@@ -87,6 +89,7 @@
         --code-text: #a5d49a;
         --code-value: #ecc07c;
         --code-name: #8fc6f2;
+        --important: #c5a6f7;
     }
 }
 

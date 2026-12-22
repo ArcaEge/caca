@@ -26,6 +26,9 @@ Holds a small motor over a **60 mm** base plate. Print the plate flat, with no s
 | Base plate | 1 | PETG |
 | Spacer | 4 | PLA |
 
+> [!WARNING]
+> The motor gets hot. Print the plate in **PETG**, not PLA.
+
 ## Try it
 
 - [x] Print the parts

@@ -7,7 +7,7 @@ import { brotliCompress, constants, gzip } from 'node:zlib';
 // can ever be asked for.
 
 const TYPES = {
-    html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml',
+    html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', png: 'image/png',
     wasm: 'application/wasm', woff: 'font/woff', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8', json: 'application/json',
 };
 const SMALLER = /^(html|js|css|svg|wasm|txt|json)$/;

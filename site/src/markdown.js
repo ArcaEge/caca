@@ -1,5 +1,6 @@
 import createPurifier from 'dompurify';
 import { Marked } from 'marked';
+import { callouts } from './callouts.js';
 import { colour } from './highlight.js';
 
 // Markdown, laid out. The file may be anyone's, and Markdown can hold any HTML,
@@ -59,6 +60,7 @@ export function markdown(text, entry, entries = []) {
     const page = document.createElement('article');
     page.className = 'cad-file-text markdown';
     page.append(purifier.sanitize(marked.parse(text), RULES));
+    callouts(page);
 
     for (const code of page.querySelectorAll('pre > code')) {
         const language = [...code.classList].find((name) => LANGUAGE.test(name))?.slice('language-'.length).toLowerCase();

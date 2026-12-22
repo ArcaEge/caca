@@ -37,7 +37,9 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 
 .bar p { margin: 0; }
-.bar-name { font-size: 21px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+.bar-name { display: flex; align-items: center; gap: 7px; font-size: 21px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+.bar-mark { width: 27px; height: 27px; }
+.bar-mark-cut { stroke: var(--red); }
 .bar-file { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .bar-summary { flex: 0 1 auto; overflow: hidden; color: var(--ink-2); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .bar-button { margin-left: auto; }
@@ -283,6 +285,19 @@ a { color: inherit; text-underline-offset: 3px; }
 .markdown pre code { padding: 0; background: none; font-size: 14px; white-space: pre; overflow-wrap: normal; }
 .markdown blockquote { padding: 2px 0 2px 16px; border-left: 3px solid var(--line); color: var(--ink-2); }
 .markdown blockquote > :last-child { margin-bottom: 0; }
+.callout { --tone: var(--code-name); margin: 0 0 1em; padding: 10px 16px 12px; border-left: 3px solid var(--tone); background: color-mix(in srgb, var(--tone) 9%, transparent); }
+.callout.is-tip { --tone: var(--code-text); }
+.callout.is-important { --tone: var(--important); }
+.callout.is-warning { --tone: var(--code-value); }
+.callout.is-caution { --tone: var(--red); }
+.markdown .callout-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--tone); font-weight: 600; }
+.callout-title svg { flex: none; }
+.callout-title + * { margin-top: 6px; }
+.callout > :last-child { margin-bottom: 0; }
+summary.callout-title { cursor: pointer; list-style: none; }
+summary.callout-title::-webkit-details-marker { display: none; }
+summary.callout-title::after { content: ''; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+[open] > summary.callout-title::after { transform: rotate(45deg); }
 .markdown hr { height: 0; margin: 1.8em 0; border: 0; border-top: 1px solid var(--line); }
 .markdown img { max-width: 100%; height: auto; }
 .markdown-table { overflow-x: auto; }
