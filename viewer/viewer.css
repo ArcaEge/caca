@@ -316,14 +316,15 @@ html.cad-locked { overflow: hidden; }
 /* The Display and Inspect menus in the toolbar. */
 .cad-root .cad-tool-menu { position: relative; display: inline-flex; }
 .cad-root .cad-tools:has([aria-expanded="true"]) { z-index: 6; }
-/* Which step the history marker is at, in the bottom right corner. A panel
-   open there has the corner, and this sits beside it, or under it where the
-   viewer is too narrow. */
+/* Which step the history marker is at, in the bottom left corner. The browser
+   always leaves it room, and where the viewer is too narrow for it and an open
+   panel, the panel sits above it. */
 .cad-root .cad-step-note {
-    flex: none;
-    align-self: flex-end;
+    position: absolute;
+    z-index: 3;
+    left: 8px;
+    bottom: 8px;
     box-sizing: border-box;
-    width: max-content;
     max-width: min(420px, calc(100cqw - 16px));
     margin: 0;
     padding: 5px 10px;
@@ -334,15 +335,15 @@ html.cad-locked { overflow: hidden; }
     color: var(--cad-ink);
     font-size: 12px;
     overflow-wrap: anywhere;
+    pointer-events: none;
 }
 .cad-root .cad-step-note[hidden] { display: none; }
-@container cad-stage (min-width: 781px) {
-    .cad-root .cad-panels:has(> .cad-dialog:not([hidden])) > .cad-step-note {
-        position: absolute;
-        right: calc(100% + 8px);
-        bottom: 0;
-        max-width: min(420px, calc(100cqw - 560px));
-    }
+.cad-root .cad:has(.cad-marker) .cad-browser { max-height: calc(100% - 52px); }
+@container cad-stage (min-width: 641px) {
+    .cad-root .cad-panels:has(> .cad-dialog:not([hidden])) ~ .cad-step-note { max-width: min(420px, calc(100cqw - 304px)); }
+}
+@container cad-stage (max-width: 640px) {
+    .cad-root .cad-panels:has(~ .cad-step-note:not([hidden])) { bottom: 44px; }
 }
 .cad-root .cad-stage:has(.cad-step-note:not([hidden])) .cad-motion { bottom: 48px; }
 /* What an assembly joint lets the selected part do. */

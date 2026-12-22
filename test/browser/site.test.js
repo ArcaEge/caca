@@ -237,12 +237,14 @@ describe('the look', () => {
             assert.match(await note.textContent(), /^Step \d+ of \d+/);
             assert.deepEqual([await box('.cad-stage'), await box('.cad-timeline')], [stage, timeline]);
             const corner = await box('.cad-step-note');
-            assert.ok(Math.abs(stage.right - corner.right - 8) < 1.5 && Math.abs(stage.bottom - corner.bottom - 8) < 1.5 && corner.left >= stage.left, JSON.stringify({ stage, corner }));
+            assert.ok(Math.abs(corner.left - stage.left - 8) < 1.5 && Math.abs(stage.bottom - corner.bottom - 8) < 1.5 && corner.right <= stage.right, JSON.stringify({ stage, corner }));
             await page.waitForTimeout(1500);
             await picture(page, `history-note-${viewport.width}`);
             await page.locator('.cad-step').first().click();
             const panel = await box('.cad-panels > .cad-dialog:not([hidden])');
             const beside = await box('.cad-step-note');
+            const browserPane = await box('.cad-browser');
+            assert.ok(browserPane.bottom <= beside.top, `the note covers the browser: ${JSON.stringify({ browserPane, beside })}`);
             assert.ok(beside.right <= panel.left || beside.top >= panel.bottom, `the note covers the panel: ${JSON.stringify({ panel, beside })}`);
             await picture(page, `history-note-panel-${viewport.width}`);
             await page.locator('.cad-play-button').last().click();
