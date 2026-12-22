@@ -59,7 +59,7 @@ async function open(address, colorScheme, name) {
             }
         }
         const picked = await page.locator('.cad-files-row.is-selected .cad-files-name').textContent({ timeout: 100 }).catch(() => null);
-        const shows = await page.locator('.cad-stage > canvas, .cad-file-text, .cad-file-image img').first().waitFor({ timeout: 90_000 }).then(() => 'shows', () => "doesn't show");
+        const shows = await page.locator('.cad-stage > canvas, .cad-file-text, .cad-file-image img').first().waitFor({ timeout: 60_000 }).then(() => 'shows', async () => `doesn't show: ${await page.locator('.cad-status').first().textContent({ timeout: 100 }).catch(() => 'nothing said')}`);
         says += ` | ${picked} ${shows}`;
         await page.waitForTimeout(1500);
     }

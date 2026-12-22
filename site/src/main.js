@@ -93,9 +93,11 @@ async function anyText(entries) {
 }
 
 // What to show of a repo straight away: the design it is for, or its readme. One
-// with several assemblies, say, is a library of them, and isn't for any.
+// with several assemblies, or an assembly beside another program's designs, is a
+// library, and isn't for any of them.
 function firstOf({ entries, suggested }) {
-    const alone = suggested && entries.filter((entry) => entry.format?.tier === suggested.format.tier).length === 1;
+    const rival = ({ format }) => format && (format.tier === suggested.format.tier || (format.tier === 'native' && format.id !== suggested.format.id));
+    const alone = suggested && !entries.some((entry) => entry !== suggested && rival(entry));
     return alone ? suggested : entries.find((entry) => /^readme(\.(md|markdown|txt))?$/i.test(entry.path)) ?? null;
 }
 

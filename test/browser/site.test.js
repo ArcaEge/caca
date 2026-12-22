@@ -390,12 +390,14 @@ describe('opening repos', () => {
     });
 
     test('a repo of many designs shows its readme', async () => {
-        const page = await visit();
-        await onGitHub(page, { 'a.SLDASM': words('?'), 'b.SLDASM': words('?'), 'parts/a.stl': stlBox([1, 2, 3]), 'README.md': words('# Many') });
-        await paste(page, 'https://github.com/o/r');
-        await page.locator('.markdown h1', { hasText: 'Many' }).waitFor();
-        assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'README.md');
-        await page.context().close();
+        for (const other of ['b.SLDASM', 'parts/b.FCStd']) {
+            const page = await visit();
+            await onGitHub(page, { 'a.SLDASM': words('?'), [other]: words('?'), 'parts/a.stl': stlBox([1, 2, 3]), 'README.md': words('# Many') });
+            await paste(page, 'https://github.com/o/r');
+            await page.locator('.markdown h1', { hasText: 'Many' }).waitFor();
+            assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'README.md');
+            await page.context().close();
+        }
     });
 
     test('the design that opens by itself is in view in a long list', async () => {
