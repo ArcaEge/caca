@@ -275,6 +275,21 @@ describe('the look', () => {
         await page.context().close();
     });
 
+    test('the emoji by the names colour in under the pointer', async () => {
+        const page = await visit();
+        const row = page.locator('.block-people');
+        // (Without an answer from GitHub, the build leaves the row out.)
+        if (await row.count()) {
+            const filter = () => row.locator('.block-emoji').evaluate((element) => getComputedStyle(element).filter);
+            assert.equal(await filter(), 'grayscale(1)');
+            await row.hover();
+            await page.waitForFunction(() => getComputedStyle(document.querySelector('.block-emoji')).filter === 'grayscale(0)');
+            await page.mouse.move(5, 5);
+            await page.waitForFunction(() => getComputedStyle(document.querySelector('.block-emoji')).filter === 'grayscale(1)');
+        }
+        await page.context().close();
+    });
+
     test('a link to it has a picture to show', async () => {
         const page = await visit();
         const said = await page.locator('meta[property="og:image"]').getAttribute('content');

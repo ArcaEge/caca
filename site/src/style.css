@@ -157,6 +157,9 @@ a { color: inherit; text-underline-offset: 3px; }
 .block-version { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .block-people { display: flex; gap: 5px; font-size: 13px; }
 .block-people > span { flex: none; color: var(--ink-2); }
+.block-emoji { filter: grayscale(1); transition: filter 0.4s; }
+.block-people:is(:hover, :focus-within) .block-emoji { filter: grayscale(0); }
+@media (prefers-reduced-motion: reduce) { .block-emoji { transition: none; } }
 .block-people ul { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
 .block-people li:not(:last-child)::after { content: ','; margin-right: 5px; }
 

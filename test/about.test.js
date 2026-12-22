@@ -12,5 +12,5 @@ test('a name that is not one is left out', () => {
 });
 test('with nobody to name there is no row', () => {
     assert.equal(peopleRow([]), '');
-    assert.match(peopleRow(['a', 'b']), /Made with 🚀✨ by<.*github\.com\/a".*github\.com\/b"/);
+    assert.match(peopleRow(['a', 'b']), /Made with .*🚀✨.* by<.*github\.com\/a".*github\.com\/b"/);
 });
