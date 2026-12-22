@@ -85,7 +85,8 @@ const LISTERS = {
         // the proxy pass that on. The last is the first that isn't full.)
         let last = first.found.length < 100 ? 1 : first.pages || Infinity;
         let next = 2;
-        await Promise.all(Array.from({ length: 5 }, async () => {
+        // (Four at once is what the proxy allows.)
+        await Promise.all(Array.from({ length: 4 }, async () => {
             while (next <= Math.min(last, most)) {
                 const number = next++;
                 const { found } = await page(number) || {};

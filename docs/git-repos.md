@@ -24,7 +24,7 @@ The address of a branch, tag, commit or folder opens that. One of a single file 
 | --- | --- | --- |
 | GitHub | in one answer, up to 100,000 files | 60 repos an hour for one network. After that caca gets the repo's zip through the [proxy](proxy.md) |
 | GitLab, gitlab.com or your own | 100 files at a time | gives no sizes, so the list shows none |
-| Gitea and Forgejo, such as Codeberg | 1000 files at a time | most keep other pages out, so they need the proxy |
+| Gitea and Forgejo, such as Codeberg | 1000 files at a time | codeberg.org and gitea.com let other pages in. Most that people run themselves don't, so they need the proxy |
 | Bitbucket | 100 files at a time | |
 
 Where files come some at a time, the list stops at about 10,000. The address of a folder lists the rest.
