@@ -1,6 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from '../../server/server.js';
+import { objBox, stepBox, stlBox, zipOf } from '../files.js';
 import { gears } from './gears.js';
 
 // Takes the README's pictures of the built site, into docs/images/. The design
@@ -83,6 +84,25 @@ for (const theme of ['light', 'dark']) {
     await open(page);
     await page.mouse.click(640, 420);
     await picture(page, 'measure');
+    await page.context().close();
+}
+{
+    const page = await visit('dark');
+    await open(page, { name: 'motor-mount.zip', mimeType: 'application/zip', buffer: Buffer.from(zipOf({
+        'motor mount/bracket.FCStd': new Uint8Array(bracket.buffer), 'motor mount/drive gears.glb': gears(), 'motor mount/base plate.step': stepBox([60, 40, 6]),
+        'print/base plate, printed flat.stl': stlBox([60, 40, 6]), 'print/spacer.stl': stlBox([8, 8, 12]), 'print/spacer for long screws.stl': stlBox([8, 8, 24]),
+        'print/cover.obj': objBox([60, 40, 2]), 'readme.md': new TextEncoder().encode('# Motor mount'),
+    })) });
+    await picture(page, 'zip');
+    await page.context().close();
+}
+{
+    const page = await visit('dark');
+    await open(page);
+    await page.locator('[data-cad-menu-button]').first().click();
+    await page.locator('[data-cad-display-menu] button', { hasText: 'X-ray' }).click();
+    await page.locator('[data-cad-menu-button]').first().click();
+    await picture(page, 'display');
     await page.context().close();
 }
 await browser.close();
