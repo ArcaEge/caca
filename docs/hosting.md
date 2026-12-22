@@ -1,0 +1,37 @@
+# Hosting
+
+## Docker
+
+```sh
+docker run -d -p 8080:8080 ghcr.io/arcaege/caca:latest
+```
+
+The image has the site and the [link proxy](proxy.md), for `amd64` and `arm64`. `docker-compose.yml` runs it locked down: it writes nothing and needs no rights.
+
+| Tag | |
+| --- | --- |
+| `latest` | the newest `main` |
+| `sha-abc1234` | one commit |
+| `0.1.0` | one version |
+
+| Setting | |
+| --- | --- |
+| `PORT` | 8080 |
+| `PROXY` | `off` serves the site without the proxy |
+| `PROXY_MAX_MB` | the biggest file the proxy fetches, 200 |
+| `TRUST_PROXY` | how many reverse proxies stand in front, 0 |
+
+**Behind a reverse proxy, set `TRUST_PROXY`** (1 for just nginx, Caddy or Traefik). It is how the server tells visitors apart. Left at 0, everyone shares one visitor's limits. Set too high, visitors can make up who they are.
+
+The container needs to reach the internet for the proxy. If your network lets it reach other machines of yours, the proxy refuses their private addresses, but a firewall rule as well does no harm.
+
+`GET /health` answers `ok`.
+
+## As static files
+
+```sh
+npm install
+npm run build
+```
+
+`site/dist` works on any static host, in any folder. Nothing else is needed: no special headers, no rewrites. Links from sites that keep other pages out can't be opened there, and the page says to download the file instead.

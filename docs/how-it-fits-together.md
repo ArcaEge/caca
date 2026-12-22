@@ -1,0 +1,39 @@
+# How it fits together
+
+```
+unc (npm)      reads a file: meshes, parts, joints, timeline, measurements
+  ↑
+viewer/        draws what unc gives, inside any element
+  ↑
+site/          ways to open a file, and the page around the viewer
+  ↑
+server/        serves the built site, and fetches links browsers can't
+```
+
+Each part knows only the one above it. atlantis uses `viewer/` with its own page and its own server.
+
+## The viewer
+
+- `viewer.js`: one design in the canvas, from its opening to `destroy()`
+- `files.js`: a list of files with a preview of the picked one, for zips and folders, and previews of text and pictures
+- `programs.js`: what the viewer says about each kind of file, and which kinds there are
+- `markup.js`, `icons.js`, `theme.js`: its parts, icons and 3D colours
+- `objects.js`, `tree.js`, `text.js`, `dom.js`, `progress.js`: what those are built with
+
+It has no build step. A page can serve `viewer/src` as it is with an import map, which is what atlantis does.
+
+## The site
+
+- `main.js`: the start page, and one opening at a time
+- `files-plugin.js`: files from a picker or a drop as a unc plugin, so that together they behave like a zip's
+- `links.js`: a share link as the address its file downloads from
+- `fetch-link.js`: downloads it, straight from its site first and through the proxy if that fails
+- `themes.css`: the themes
+
+Whatever is opened becomes one of unc's collections, even a single file, so there is one way through.
+
+OpenCascade (7.6 MB, for FreeCAD, STEP, IGES and BREP) is copied into the built site, and is only downloaded when a file needs it.
+
+## The server
+
+`static.js` reads the built site once and serves it. `proxy.js` is described in [proxy.md](proxy.md). Neither uses anything but Node.

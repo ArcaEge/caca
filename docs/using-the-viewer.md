@@ -1,0 +1,70 @@
+# Using the viewer
+
+`@arcaege/caca` puts a CAD viewer in an element of your page. It needs `@arcaege/unc` and `three` beside it, and its stylesheet, `@arcaege/caca/viewer.css`.
+
+## One design
+
+```js
+import { FUSION, mount } from '@arcaege/caca';
+
+const viewer = mount(element, {
+    app: FUSION,
+    open: (options) => unc.open(url, options),
+});
+viewer.destroy();
+```
+
+`element` should be empty. The viewer fills its width and is 440px high, unless your stylesheet gives `.cad-stage` another height.
+
+| Option | |
+| --- | --- |
+| `open(options)` | gives the design, a promise of what `unc.open` answers. Pass `options` on: they hold `signal` and `onProgress` |
+| `app` | what to say about the program it comes from. `kindOf(name).app` picks one by file name; `programs.js` lists what one holds, so you can write your own |
+| `icons` | your own icons, see [theming.md](theming.md) |
+| `fullPage` | `false` leaves out the full-page button, for a viewer that is the page already. Its keys then work wherever the pointer is |
+| `starting` | the first thing it says, "Downloading…" unless you change it |
+| `onSummary(text)` | told what the design holds ("3 bodies · 12 timeline steps"), for a line of your own |
+
+`destroy()` stops everything and empties the element. Call it before showing another design: browsers allow a page only a few 3D views.
+
+The keys S, O, E, I and F (section, overhang, exploded, isolate, full page) work while the pointer is over the viewer. The viewer hears them before the page does.
+
+### Designs that load in parts
+
+A design from a server can leave some of itself for later. The viewer handles these when they are there:
+
+- `timeline: null` with `loadTimeline()`: asked for as the design opens, or when someone clicks, with `timelineOnClick` in `app`
+- `loadSketches()`: a Sketches folder that fills in when they come
+
+atlantis's Onshape plugin does both.
+
+## Several files
+
+```js
+import { mountFiles } from '@arcaege/caca';
+
+const list = mountFiles(element, await unc.open('project.zip'), options);
+line.textContent = list.summary;
+```
+
+It takes any of unc's collections and passes `options` to the viewer. `previewEntry(element, entry, options)` shows one entry by itself: a design, text or a picture.
+
+`canPreview(entry)` and `kindOf(name)` say whether there is anything to show.
+
+## With no bundler
+
+Serve the package's folder and unc's `src`, and add an import map:
+
+```html
+<link rel="stylesheet" href="/static/caca/viewer.css">
+<script type="importmap">
+{ "imports": {
+    "@arcaege/caca": "/static/caca/src/index.js",
+    "@arcaege/unc": "/static/unc/index.js",
+    "@arcaege/unc/kit": "/static/unc/kit.js",
+    "fzstd": "https://cdn.jsdelivr.net/npm/fzstd@0.1.1/esm/index.mjs",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+} }
+</script>
+```
