@@ -534,6 +534,42 @@ describe('the look', () => {
         assert.deepEqual(page.wrong, []);
         await page.context().close();
     });
+    test('a press above the steps brings the marker there', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+        await drawn(page);
+        await page.locator('.cad-marker').waitFor();
+        const now = () => page.locator('.cad-marker').getAttribute('aria-valuenow').then(Number);
+        const strip = await page.locator('.cad-strip').boundingBox();
+        const step = (k) => page.locator('.cad-step').nth(k).boundingBox();
+        const y = strip.y + strip.height / 2;
+        const fourth = await step(3);
+        assert.ok(strip.y + strip.height <= fourth.y + 0.5 && strip.height > 8, JSON.stringify({ strip, fourth }));
+        // Pointed at, it shows where; pressed left of a step's middle, the
+        // marker comes before it, and right of it, after.
+        await page.mouse.move(fourth.x + 2, y);
+        const ghost = await page.locator('.cad-ghost').boundingBox();
+        assert.ok(Math.abs(ghost.x + ghost.width / 2 - fourth.x) < 2, JSON.stringify({ ghost, fourth }));
+        await picture(page, 'marker-ghost');
+        await page.mouse.click(fourth.x + 2, y);
+        assert.equal(await now(), 3);
+        await page.waitForFunction(() => /^Step 3 of/.test(document.querySelector('.cad-step-note').textContent));
+        const second = await step(1);
+        await page.mouse.click(second.x + second.width - 2, y);
+        assert.equal(await now(), 2);
+        // Held, it drags on from there.
+        const sixth = await step(5);
+        await page.mouse.move(second.x + 2, y);
+        await page.mouse.down();
+        assert.equal(await now(), 1);
+        await page.mouse.move(sixth.x + sixth.width - 2, y, { steps: 4 });
+        await page.mouse.up();
+        assert.equal(await now(), 6);
+        // No settings opened, as a press on a step would.
+        assert.equal(await page.locator('.cad-panels > .cad-dialog:not([hidden])').count(), 0);
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
     test("a history that is asked for step by step doesn't play", async () => {
         // The viewer by itself, given what atlantis's Onshape plugin gives it.
         const page = await browser.newPage();

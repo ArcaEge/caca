@@ -548,7 +548,7 @@ html.cad-locked { overflow: hidden; }
 
 /* The timeline bar. */
 .cad-root .cad-timeline {
-    padding: calc(5 * var(--px)) calc(8 * var(--px)) calc(4 * var(--px));
+    padding: calc(2 * var(--px)) calc(8 * var(--px)) calc(4 * var(--px));
     border-top: 1px solid var(--cad-line);
     background: var(--cad-bar);
     color: var(--cad-ink);
@@ -607,12 +607,40 @@ html.cad-locked { overflow: hidden; }
 
 /* (No width of its own, so a long timeline scrolls instead of stretching the
    page around the viewer.) */
-.cad-root .cad-timeline-row > .cad-steps { flex: 1; width: 0; }
+.cad-root .cad-track { position: relative; flex: 1; width: 0; }
+.cad-root .cad-track > .cad-steps { align-items: flex-end; padding-top: 0; }
+
+/* Where the marker's head runs, above the steps. It reaches the bar's top. */
+.cad-root .cad-strip {
+    position: absolute;
+    top: calc(-2 * var(--px));
+    left: 0;
+    right: 0;
+    height: calc(10 * var(--px));
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+}
+.cad-root .cad-strip.is-marker { cursor: ew-resize; }
+
+.cad-root .cad-ghost {
+    position: absolute;
+    top: calc(2 * var(--px));
+    width: calc(8 * var(--px));
+    height: calc(7 * var(--px));
+    border-radius: 2px;
+    background: var(--cad-pick-line);
+    opacity: 0.5;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.cad-root .cad-ghost[hidden] { display: none; }
 
 .cad-root .cad-play {
     display: inline-flex;
     flex-shrink: 0;
     gap: 1px;
+    margin-top: calc(3 * var(--px));
     padding-right: calc(6 * var(--px));
     border-right: 1px solid var(--cad-line);
 }
@@ -639,7 +667,7 @@ html.cad-locked { overflow: hidden; }
     position: relative;
     flex-shrink: 0;
     width: calc(10 * var(--px));
-    height: calc(26 * var(--px));
+    height: calc(32 * var(--px));
     margin: 0 1px;
     cursor: ew-resize;
     touch-action: none;

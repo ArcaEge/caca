@@ -2750,7 +2750,16 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             controls[1].after(player);
             player.addEventListener('click', () => (playing ? stop() : start()));
         }
-        row.append(play, track);
+        // The strip above the steps, where the marker's head runs: pressed, the
+        // marker comes there. It shows where that would be as it is pointed at.
+        const rail = el('div', 'cad-track');
+        const strip = el('div', 'cad-strip');
+        const ghost = el('span', 'cad-ghost');
+        strip.setAttribute('aria-hidden', 'true');
+        ghost.hidden = true;
+        strip.append(ghost);
+        rail.append(track, strip);
+        row.append(play, rail);
         const marker = el('span', 'cad-marker');
         marker.tabIndex = 0;
         marker.title = 'Drag back to see the design as it was';
@@ -2855,32 +2864,55 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         };
         showPlaying();
         cleanups.push(() => { clearTimeout(pending); token++; playing = null; });
+        // How many steps are before a place on the screen.
+        const stepsBefore = (x) => items.filter((item) => {
+            const box = item.getBoundingClientRect();
+            return box.left + box.width / 2 < x;
+        }).length;
+        const point = (x) => {
+            const k = stepsBefore(x);
+            ghost.hidden = k === at;
+            strip.classList.toggle('is-marker', k === at);
+            if (k === at) return;
+            const edge = k < total ? items[k].getBoundingClientRect().left : items[total - 1].getBoundingClientRect().right;
+            ghost.style.left = `${edge - strip.getBoundingClientRect().left}px`;
+        };
+        strip.addEventListener('pointermove', (event) => { if (event.pointerType === 'mouse') point(event.clientX); });
+        strip.addEventListener('pointerleave', () => { ghost.hidden = true; });
+        strip.addEventListener('wheel', (event) => {
+            if (event.ctrlKey || track.scrollWidth <= track.clientWidth) return;
+            event.preventDefault();
+            const by = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+            track.scrollLeft += event.deltaMode === 1 ? by * 16 : by;
+            point(event.clientX);
+        }, { passive: false });
         // The marker moves in the page as it is dragged, which would drop
         // pointer capture, so the drag is followed on the window.
-        marker.addEventListener('pointerdown', (event) => {
+        const drag = (event) => {
             if (event.button !== 0) return;
             event.preventDefault();
             stop();
             marker.focus();
             marker.classList.add('is-dragging');
-            const drag = new AbortController();
+            ghost.hidden = true;
+            const held = new AbortController();
             const move = (moved) => {
-                const k = items.filter((item) => {
-                    const box = item.getBoundingClientRect();
-                    return box.left + box.width / 2 < moved.clientX;
-                }).length;
+                const k = stepsBefore(moved.clientX);
                 if (k !== at) go(k, Boolean(design?.rollbackLive));
             };
             const up = () => {
-                drag.abort();
+                held.abort();
                 marker.classList.remove('is-dragging');
                 if (!destroyed) go(at, true);
             };
-            window.addEventListener('pointermove', move, { signal: drag.signal });
-            window.addEventListener('pointerup', up, { signal: drag.signal });
-            window.addEventListener('pointercancel', up, { signal: drag.signal });
-            cleanups.push(() => drag.abort());
-        });
+            window.addEventListener('pointermove', move, { signal: held.signal });
+            window.addEventListener('pointerup', up, { signal: held.signal });
+            window.addEventListener('pointercancel', up, { signal: held.signal });
+            cleanups.push(() => held.abort());
+            if (event.currentTarget === strip) move(event);
+        };
+        marker.addEventListener('pointerdown', drag);
+        strip.addEventListener('pointerdown', drag);
         marker.addEventListener('keydown', (event) => {
             const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: total }[event.key];
             if (to === undefined) return;
