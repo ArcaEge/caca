@@ -107,6 +107,7 @@ const LISTERS = {
 
     async gitea({ site, project, ref, ask, say }) {
         const api = `${site}/api/v1/repos/${encoded(project)}`;
+        const at = (what) => (path) => `${api}/${what}/${encoded(path)}${ref === 'HEAD' ? '' : `?ref=${encodeURIComponent(ref)}`}`;
         const entries = [];
         let more = true;
         for (let number = 1; more && entries.length < MOST; number++) {
@@ -124,8 +125,8 @@ const LISTERS = {
             files: entries.filter((one) => one.type === 'blob' && one.mode !== '120000').map((one) => ({ path: one.path, size: one.size })),
             left: entries.filter((one) => one.type === 'commit').length,
             cut: more,
-            // Its "media" is the file, wherever that is kept, LFS included.
-            address: (path) => `${api}/media/${encoded(path)}${ref === 'HEAD' ? '' : `?ref=${encodeURIComponent(ref)}`}`,
+            address: at('raw'),
+            lfs: at('media'),
         };
     },
 

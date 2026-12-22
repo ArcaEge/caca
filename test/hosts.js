@@ -39,6 +39,8 @@ async function open(address, colorScheme, name) {
     const page = await context.newPage();
     const asked = [];
     page.on('request', (request) => asked.push(request.url()));
+    const refused = [];
+    page.on('response', (response) => { if (response.status() >= 400) refused.push(`${response.status()} ${decodeURIComponent(response.url())}`); });
     const started = Date.now();
     await page.goto(`${home}#url=${encodeURIComponent(address)}`);
     await page.locator('.cad-files, .cad-file, .is-error').first().waitFor({ timeout: 90_000 });
@@ -65,7 +67,7 @@ async function open(address, colorScheme, name) {
     }
     await page.screenshot({ path: `${OUT}/${name}.png` });
     const through = asked.filter((url) => url.startsWith(`${home}proxy`)).length;
-    console.log(`${failed ? 'NO ' : 'yes'} ${address}\n    ${says}\n    listed in ${listed} s, ${asked.filter((url) => /^https:/.test(url)).length} requests, ${through ? `${through} more through the proxy` : 'none through the proxy'}`);
+    console.log(`${failed ? 'NO ' : 'yes'} ${address}\n    ${says}\n    listed in ${listed} s, ${asked.filter((url) => /^https:/.test(url)).length} requests, ${through ? `${through} more through the proxy` : 'none through the proxy'}${refused.map((one) => `\n    ${one}`).join('')}`);
     await context.close();
 }
 

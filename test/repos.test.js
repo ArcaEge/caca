@@ -165,11 +165,11 @@ describe('listing repos', () => {
         const list = (number) => `${api}/git/trees/HEAD?recursive=true&per_page=1000&page=${number}`;
         const { asked, get } = sites({
             [list(1)]: { truncated: true, tree: [blob('a.stl', 5000)] }, [list(2)]: { truncated: true, tree: [blob('b.stl', 6000)] }, [list(3)]: { truncated: false, tree: null },
-            [`${api}/media/a.stl`]: text('solid'),
+            [`${api}/raw/a.stl`]: note('a'), [`${api}/media/a.stl`]: text('solid'),
         }, { closed: ['https://git.example.org'] });
         let busy = true;
         const repo = await fetchRepo(repoLink('git@git.example.org:o/r.git'), { get: async (url, options) => {
-            if (url.includes('/media/') && busy) { busy = false; return { response: new Response('{}', { status: 429 }), proxied: true }; }
+            if (url.includes('/raw/') && busy) { busy = false; return { response: new Response('{}', { status: 429 }), proxied: true }; }
             return get(url, options);
         } });
         assert.deepEqual(repo.files.map(({ path, size }) => [path, size]), [['a.stl', 5000], ['b.stl', 6000]]);
@@ -180,7 +180,7 @@ describe('listing repos', () => {
 
     test("one address for files and folders, as Gitea's and Bitbucket's are", async () => {
         const tree = { tree: [blob('parts/LICENSE', 20), blob('parts/a.stl', 5000), blob('readme.md', 9)] };
-        const { get } = sites({ 'https://codeberg.org/api/v1/repos/o/r/git/trees/main?recursive=true&per_page=1000&page=1': tree, 'https://codeberg.org/api/v1/repos/o/r/media/parts/LICENSE?ref=main': text('Yes.') });
+        const { get } = sites({ 'https://codeberg.org/api/v1/repos/o/r/git/trees/main?recursive=true&per_page=1000&page=1': tree, 'https://codeberg.org/api/v1/repos/o/r/raw/parts/LICENSE?ref=main': text('Yes.') });
         const folder = await fetchRepo(repoLink('https://codeberg.org/o/r/src/branch/main/parts'), { get });
         assert.deepEqual(folder.files.map(({ path }) => path), ['LICENSE', 'a.stl']);
         assert.equal(await read(folder.files[0]), 'Yes.');

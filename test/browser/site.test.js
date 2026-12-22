@@ -32,7 +32,7 @@ before(async () => {
         // A repo, as Forgejo and Gitea have it.
         else if (pathname === '/o/r') response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>o/r');
         else if (pathname === '/api/v1/repos/o/r/git/trees/HEAD') response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ truncated: false, tree: [{ path: 'cad', type: 'tree', mode: '040000' }, { path: 'cad/box.stl', type: 'blob', mode: '100644', size: 684 }, { path: 'LICENSE', type: 'blob', mode: '100644', size: 20 }] }));
-        else if (pathname === '/api/v1/repos/o/r/media/LICENSE') response.writeHead(200, { 'Content-Type': 'text/plain' }).end('Do what you like.');
+        else if (pathname === '/api/v1/repos/o/r/raw/LICENSE') response.writeHead(200, { 'Content-Type': 'text/plain' }).end('Do what you like.');
         else response.writeHead(404, headers).end();
     });
     filesPort = await listen(files);
