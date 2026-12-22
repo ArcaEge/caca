@@ -22,6 +22,8 @@ Set these on `.cad-root`, in a stylesheet that comes after `viewer.css`.
 | `--cad-shadow` | under floating panels. A `box-shadow` |
 | `--cad-icon-part`, `--cad-icon-hot` | the icons: the part, and what a step did to it |
 
+`--cad-scale` is how big the text, buttons, icons and view cube are: `1.25` makes them a quarter bigger. Set it before the viewer is mounted.
+
 The 3D view takes hex or `rgb()`:
 
 | Variable | Colours |

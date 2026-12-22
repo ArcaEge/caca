@@ -180,7 +180,6 @@ a { color: inherit; text-underline-offset: 3px; }
 .view .cad-file-stage { flex: 1; min-height: 0; }
 .view .cad { height: 100%; border-top: 0; }
 .view .cad .cad-stage { flex: 1; height: auto; min-height: 0; }
-.view .cad .cad-browser-body { max-height: none; }
 .view .cad-file .cad-file-text { flex: 1; max-height: none; font-size: 14px; }
 .view .cad-file .cad-file-image { flex: 1; align-items: center; min-height: 0; overflow: auto; background: var(--film); }
 .view .cad-file .cad-file-image img { max-height: 100%; background: #fff; }
@@ -194,24 +193,25 @@ a { color: inherit; text-underline-offset: 3px; }
 .view .cad-root .cad-pane-title, .view .cad-root .cad-dialog-title { text-transform: none; letter-spacing: 0; }
 .view .cad-root { font-size: 14px; }
 
-/* A whole page has room for a bigger browser than a card does. */
-.view .cad-root .cad-browser { width: 300px; font-size: 15px; }
-.view .cad-root .cad-browser .cad-pane-title { padding: 7px 10px; font-size: 14px; }
-.view .cad-root .cad-browser .cad-row { height: 28px; gap: 4px; }
-.view .cad-root .cad-browser .cad-row button { width: 21px; height: 21px; }
-.view .cad-root .cad-browser .cad-bulb-gap { width: 21px; }
-.view .cad-root .cad-browser .cad-row button svg { width: 19px; height: 19px; }
+/* A whole page has room for a bigger viewer than a card does. */
+.view .cad-root { --cad-scale: 1.25; }
+.view .cad-root .cad-browser { width: 300px; }
 .view .cad-root .cad-browser .cad-icon svg { width: 18px; height: 18px; }
-.view .cad-root .cad-browser .cad-children { padding-left: 18px; }
-.view .cad-root .cad-browser .cad-count,
-.view .cad-root .cad-browser .cad-note,
-.view .cad-root .cad-browser .cad-node.is-unavailable > .cad-row .cad-count { font-size: 13px; }
 .view .cad-root .cad-status { padding-left: 320px; }
 .view .cad-root .cad-tools { max-width: calc(100% - 324px); }
 @media (max-width: 720px) {
+    .view .cad-root { --cad-scale: 1.15; }
     .view .cad-root .cad-browser { width: 200px; }
     .view .cad-root .cad-status { padding-left: 216px; }
     .view .cad-root .cad-tools { max-width: calc(100% - 216px); }
+}
+/* The toolbar keeps to icons where its words would no longer fit. */
+@container cad-stage (max-width: 980px) {
+    .view .cad-root .cad-tools > .cad-tool:has(.cad-icon) .cad-label,
+    .view .cad-root .cad-tools > .cad-tool kbd,
+    .view .cad-root .cad-tool-menu > .cad-tool .cad-label { display: none; }
+    .view .cad-root .cad-tools > .cad-tool,
+    .view .cad-root .cad-tool-menu > .cad-tool { padding: 5px 8px; }
 }
 
 @media (max-width: 860px) {

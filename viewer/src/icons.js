@@ -62,7 +62,18 @@ const tree = {
     turn: SVG('<path d="M8 3.5 13 11H3z" fill="currentColor"/>'),
 };
 
+// A cube, for the ways to draw a body: its outline, the edges in front and
+// those behind, and its three faces, each as see-through as said.
+const CUBE = { outline: 'M8 1.8 13.5 4.9v6.2L8 14.2 2.5 11.1V4.9z', front: 'M2.5 4.9 8 8l5.5-3.1M8 8v6.2', behind: 'M2.5 11.1 8 8l5.5 3.1M8 8V1.8' };
+const faces = (...shades) => ['M8 1.8 13.5 4.9 8 8 2.5 4.9z', 'M2.5 4.9 8 8v6.2l-5.5-3.1z', 'M13.5 4.9 8 8v6.2l5.5-3.1z']
+    .map((d, k) => `<path d="${d}" fill="currentColor" opacity="${shades[k]}"/>`).join('');
+const drawn = (d, extra = '') => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" ${extra}/>`;
+
 const tools = {
+    edges: SVG(faces(0.15, 0.35, 0.55) + drawn(CUBE.outline + CUBE.front)),
+    shaded: SVG(faces(0.4, 0.65, 0.95)),
+    wireframe: SVG(drawn(CUBE.outline + CUBE.front + CUBE.behind)),
+    xray: SVG(faces(0.15, 0.2, 0.25) + drawn(CUBE.outline) + drawn(CUBE.behind, 'stroke-dasharray="1.6 1.4"')),
     move: line('M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2'),
     rotate: line('M13 8a5 5 0 1 1-1.6-3.7M13.2 2.6v2.6h-2.6'),
     isolate: SVG(ring(4.5, '<circle cx="8" cy="8" r="1.5" fill="currentColor"/>') + '<path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'),

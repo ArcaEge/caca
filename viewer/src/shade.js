@@ -82,14 +82,11 @@ void main() {
     gl_FragColor = vec4(vec3(weight > 0.0 ? sum / weight : 1.0), 1.0);
 }`;
 
-// `patch(shader, on)` has the depths of a section's cut be those of its face.
-export function shading(renderer, patch) {
+export function shading(renderer) {
     const deep = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
     const half = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false });
     let cut = null;
-    plain.onBeforeCompile = (shader) => patch(shader, Boolean(cut));
-    plain.customProgramCacheKey = () => (cut ? 'cad-depth-cut' : 'cad-depth');
     const uniforms = {
         depth: { value: deep.depthTexture }, shade: { value: half.texture }, unproject: { value: new THREE.Matrix4() },
         texel: { value: new THREE.Vector2() }, scale: { value: new THREE.Vector2() }, reach: { value: 1 }, flatView: { value: true },

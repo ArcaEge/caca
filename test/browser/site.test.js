@@ -222,12 +222,47 @@ describe('the look', () => {
             await page.context().close();
         }
     });
+    test('a long parts list scrolls, with its title in place', async () => {
+        const page = await visit(home, { viewport: { width: 1280, height: 420 } });
+        await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+        await drawn(page);
+        for (const name of ['Expand Sketches', 'Expand Origin']) await page.getByRole('button', { name }).first().click();
+        const pane = page.locator('.cad-browser');
+        const last = page.locator('.cad-browser .cad-row:visible').last();
+        const inPane = async () => { const [a, b] = [await last.boundingBox(), await pane.boundingBox()]; return a.y + a.height <= b.y + b.height + 1; };
+        assert.equal(await inPane(), false, 'the list is too short to test');
+        const title = await page.locator('.cad-pane-title').first().boundingBox();
+        await pane.hover();
+        await page.mouse.wheel(0, 3000);
+        await page.waitForTimeout(300);
+        await picture(page, 'long-list');
+        assert.equal(await inPane(), true, 'the list does not scroll');
+        assert.deepEqual(await page.locator('.cad-pane-title').first().boundingBox(), title);
+        await page.context().close();
+    });
+    test('the whole viewer is bigger here than on a card', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+        await drawn(page);
+        await page.locator('.cad-step').first().waitFor();
+        const sizes = await page.evaluate(() => ['.cad-tools .cad-tool', '.cad-step', '.cad-cube', '.cad-cube canvas', '.cad-row'].map((selector) => {
+            const node = document.querySelector(selector);
+            return selector === '.cad-tools .cad-tool' ? Number.parseFloat(getComputedStyle(node).fontSize) : node.getBoundingClientRect().height;
+        }));
+        assert.deepEqual(sizes, [15, 30, 160, 130, 27.5]);
+        assert.equal(await page.evaluate(() => {
+            const tools = [...document.querySelectorAll('.cad-tools > *')].filter((node) => node.offsetParent);
+            return new Set(tools.map((node) => Math.round(node.getBoundingClientRect().top))).size;
+        }), 1, 'the toolbar wraps');
+        await page.context().close();
+    });
     test('the history note floats in the corner and moves nothing', async () => {
         for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
             const page = await visit(home, { viewport });
             await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
             await drawn(page);
             await page.locator('.cad-play-button').first().waitFor();
+            const gap = 8 * await page.locator('.cad-stage').evaluate((node) => Number(getComputedStyle(node).getPropertyValue('--cad-scale')));
             const box = (selector) => page.locator(selector).evaluate((node) => { const { left, top, right, bottom } = node.getBoundingClientRect(); return { left, top, right, bottom }; });
             const stage = await box('.cad-stage');
             const timeline = await box('.cad-timeline');
@@ -237,7 +272,7 @@ describe('the look', () => {
             assert.match(await note.textContent(), /^Step \d+ of \d+/);
             assert.deepEqual([await box('.cad-stage'), await box('.cad-timeline')], [stage, timeline]);
             const corner = await box('.cad-step-note');
-            assert.ok(Math.abs(corner.left - stage.left - 8) < 1.5 && Math.abs(stage.bottom - corner.bottom - 8) < 1.5 && corner.right <= stage.right, JSON.stringify({ stage, corner }));
+            assert.ok(Math.abs(corner.left - stage.left - gap) < 1.5 && Math.abs(stage.bottom - corner.bottom - gap) < 1.5 && corner.right <= stage.right, JSON.stringify({ stage, corner }));
             await page.waitForTimeout(1500);
             await picture(page, `history-note-${viewport.width}`);
             await page.locator('.cad-step').first().click();
@@ -291,11 +326,11 @@ describe('the viewer', () => {
         // The cut is hatched: along a line across it, light and dark take turns.
         const turns = await page.evaluate(async () => {
             const canvas = document.querySelector('.cad-stage > canvas');
-            document.querySelector('.cad-section-list')?.blur();
             document.querySelector('[data-cad-section-panel] [title="Keep the other side"]').click();
             document.querySelector('[data-cad-section-panel] [title="Keep the other side"]').click();
             const copy = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d');
-            copy.drawImage(canvas, 0, 0);
+            // (A frame's picture is only there to copy until the page is drawn.)
+            await new Promise((done) => { requestAnimationFrame(() => { copy.drawImage(canvas, 0, 0); done(); }); });
             const row = copy.getImageData(canvas.width * 0.46, canvas.height / 2, canvas.width * 0.08, 1).data;
             const bright = Array.from({ length: row.length / 4 }, (_, k) => row[k * 4] + row[k * 4 + 1] + row[k * 4 + 2]);
             const middle = (Math.min(...bright) + Math.max(...bright)) / 2;
@@ -305,6 +340,10 @@ describe('the viewer', () => {
         await page.keyboard.press('o');
         await page.locator('[data-cad-overhang-panel]').waitFor();
         await picture(page, 'section-overhang');
+        for (const [axis, said] of [['X', 'X ='], ['Y', 'Y ='], ['Z', 'Z =']]) {
+            await section.getByRole('button', { name: axis, exact: true }).click();
+            await section.getByText(said).waitFor();
+        }
         assert.deepEqual(page.wrong, []);
         await page.context().close();
     });

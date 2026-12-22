@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { measure } from '@arcaege/unc';
+import { componentSwitch } from './components.js';
 import { button, decorate, el, reicon, relabel, showText } from './dom.js';
 import { iconSet } from './icons.js';
 import { light } from './light.js';
@@ -25,6 +26,9 @@ import { treeEntries } from './tree.js';
 // gives.
 
 const mounted = new WeakSet();
+
+// Whether keys pressed there are for it. A slider has no use for letters.
+const isTyping = (target) => (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && target.type !== 'range') || target.isContentEditable;
 
 // Puts a viewer in `host`, an empty element. docs/using-the-viewer.md lists
 // the options. Returns { destroy() }, which takes it down again.
@@ -95,7 +99,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         || (!clicked && frame.contains(document.activeElement));
     document.addEventListener('keydown', (event) => {
         if (!fullPage || event.key.toLowerCase() !== 'f' || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
+        if (isTyping(event.target)) return;
         if (!viewerKeys()) return;
         event.preventDefault();
         event.stopPropagation();
@@ -107,7 +111,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         return true;
     });
     document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+        if (event.key !== 'Escape' || isTyping(event.target)) return;
         for (let k = escapes.length - 1; k >= 0; k--) {
             if (escapes[k]()) { event.preventDefault(); event.stopPropagation(); return; }
         }
@@ -204,7 +208,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         stage.prepend(renderer.domElement);
         const lights = light(three, renderer);
         const filling = cutFace(three, paint);
-        const shade = shading(renderer, filling.patch);
+        const shade = shading(renderer);
         // The middle and size of what was last framed, which light goes by.
         const framed = new THREE.Sphere(new THREE.Vector3(), 1);
         three.add(perspective, orthographic);
@@ -1110,6 +1114,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             addPlanes(list, componentGroups[0] || model, root.children);
         }
         const componentNodes = [];
+        const switches = [];
         components.forEach((component, index) => {
             const group = new THREE.Group();
             model.add(group);
@@ -1121,7 +1126,8 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 const name = component.name || `Component${index}`;
                 copies.set(name, (copies.get(name) || 0) + 1);
                 // A FreeCAD part has a label of its own and no copies.
-                const node = entry({ label: component.label || `${name}:${copies.get(name)}`, icon: icons.tree.component, object: group, onChange: changed,
+                switches[index] = componentSwitch(group, switches[component.parent]);
+                const node = entry({ label: component.label || `${name}:${copies.get(name)}`, icon: icons.tree.component, object: switches[index], onChange: changed,
                     onSelect: () => select(group), open: false });
                 rows.set(group, node.row);
                 // A component inside another sits under it.
@@ -1322,7 +1328,6 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         cleanups.push(() => { cubeRenderer.dispose(); cubeRenderer.forceContextLoss(); });
         cubeRenderer.setClearColor(0x000000, 0);
         cubeRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-        cubeRenderer.setSize(104, 104);
         const homeButton = button('cad-cube-home', icons.tree.home, 'Home view');
         const ARROW = icons.tree.turn;
         const turnButtons = [['up', 'Turn the view up 90°'], ['down', 'Turn the view down 90°'],
@@ -1577,6 +1582,9 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             }
         }
         paintAnalysis();
+        // How much steeper than the angle counts as steeper. A face made at that
+        // very angle prints, and rounding would have it flicker otherwise.
+        const LEVEL = 0.001;
         const patched = new WeakSet();
         const edgesOf = (mesh) => mesh.parent ? mesh.parent.children.filter((c) => c.isLineSegments) : [];
         let style = 'edges';
@@ -1599,7 +1607,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
     vec3 worldPoint = (inverse(viewMatrix) * vec4(-vViewPosition, 1.0)).xyz;
     float down = -worldNormal.y;
     if (down > 0.996 && worldPoint.y < uBedY + uBedTolerance) gl_FragColor.rgb = mix(gl_FragColor.rgb, uContact, 0.55);
-    else if (down > uOverhangCos) gl_FragColor.rgb = mix(gl_FragColor.rgb, uSupport, 0.7);
+    else if (down > uOverhangCos + ${LEVEL}) gl_FragColor.rgb = mix(gl_FragColor.rgb, uSupport, 0.7);
 }`);
                 filling.patch(shader, Boolean(cut.plane), nth);
             };
@@ -1695,7 +1703,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             ['xray', 'X-ray', 'See-through faces'],
         ];
         const styleItems = STYLES.map(([value, label, title]) => {
-            const item = menuItem(displayMenu, label, 'menuitemradio', () => setStyle(value), title);
+            const item = menuItem(displayMenu, label, 'menuitemradio', () => setStyle(value), title, icons.tools[value]);
             item.dataset.value = value;
             return item;
         });
@@ -1778,8 +1786,8 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             local.constant = flip ? -from : from;
             model.updateMatrixWorld(true);
             cut.plane.copy(local).applyMatrix4(model.matrixWorld);
-            const whole = style !== 'wireframe' ? meshes.filter((mesh) => isShown(mesh) && within(mesh)) : [];
-            filling.place(cut.plane, camera, viewHeight(), renderer, whole);
+            const whole = style !== 'wireframe' ? meshes.map((mesh, nth) => [mesh, nth]).filter(([mesh]) => isShown(mesh) && within(mesh)) : [];
+            filling.place(cut.plane, viewHeight(), renderer, whole, style === 'xray');
         }
         beforeRender.push(placeCut);
         // Where the bodies start and end along the base's normal, by their
@@ -2151,7 +2159,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
                     total += area;
                     const down = -normal.y / twice;
                     if (down > 0.996 && Math.max(a.y, b.y, c.y) < bed + uniforms.uBedTolerance.value) contact += area;
-                    else if (down > cosine) support += area;
+                    else if (down > cosine + LEVEL) support += area;
                 }
             }
             return { total, support, contact };
@@ -2398,7 +2406,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         // S, O, E and I, like F, while the pointer is over the viewer.
         document.addEventListener('keydown', (event) => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
-            if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
+            if (isTyping(event.target)) return;
             if (!viewerKeys()) return;
             const key = event.key.toLowerCase();
             if (key === 's') setSection(!cut.plane);
@@ -2411,7 +2419,14 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             event.stopPropagation();
         }, { capture: true, signal: stop.signal });
 
+        // The cube is drawn as big as the page has the rest (`--cad-scale`).
+        let cubeSize = 0;
         function resize() {
+            const scale = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--cad-scale')) || 1;
+            if (cubeSize !== Math.round(104 * scale)) {
+                cubeSize = Math.round(104 * scale);
+                cubeRenderer.setSize(cubeSize, cubeSize);
+            }
             const width = stage.clientWidth;
             const height = stage.clientHeight;
             if (!width || !height) return;

@@ -14,7 +14,7 @@ It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF
 
 | | |
 | --- | --- |
-| ![The bracket cut in half, with the cut faces in red](docs/images/section.png) Cut it open | ![The motor pulled out of the bracket](docs/images/exploded.png) Pull it apart |
+| ![The bracket cut in half, with the cut faces hatched](docs/images/section.png) Cut it open | ![The motor pulled out of the bracket](docs/images/exploded.png) Pull it apart |
 | ![The bracket as it was after its sixth step, with that step's settings](docs/images/timeline.png) Go back through its timeline | ![A round edge picked, with its diameter, radius and length](docs/images/measure.png) Measure it |
 
 [unc](https://github.com/ArcaEge/unc) reads the files. This draws them.
