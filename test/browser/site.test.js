@@ -801,6 +801,49 @@ describe('the look', () => {
         assert.deepEqual(await labels('later'), now.filter((label) => label !== 'Play the history'));
         await page.close();
     });
+    test('a history of 1,300 steps keeps up with the marker', async () => {
+        const page = await viewerPage();
+        await page.evaluate(async (stl) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            const timeline = Array.from({ length: 1300 }, (_, k) => ({ name: `Step${k + 1}`, title: 'Extrude', kind: 'extrude', settings: [], parameters: [] }));
+            const design = await createUnc().open(new File([new Uint8Array(stl)], 'box.stl'));
+            mount(document.getElementById('now'), { open: async () => Object.assign(design, { timeline, rollback: async () => ({ bodies: null, replaces: () => false }) }) });
+        }, [...stlBox([10, 20, 30])]);
+        const marker = page.locator('#now .cad-marker');
+        await marker.waitFor();
+        const found = await page.evaluate(async () => {
+            const root = document.getElementById('now');
+            const marker = root.querySelector('.cad-marker');
+            const frame = () => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+            const press = async (key) => {
+                const from = performance.now();
+                marker.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+                root.querySelector('.cad-steps').getBoundingClientRect();
+                const took = performance.now() - from;
+                await frame();
+                return took;
+            };
+            await press('Home');
+            const start = [marker.getAttribute('aria-valuenow'), root.querySelector('.cad-steps').scrollLeft];
+            const times = [];
+            for (let k = 0; k < 60; k++) times.push(await press('ArrowRight'));
+            const strip = root.querySelector('.cad-strip').getBoundingClientRect();
+            const from = performance.now();
+            root.querySelector('.cad-strip').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: strip.left + 200, clientY: strip.top + 2, bubbles: true }));
+            const pointed = performance.now() - from;
+            const at = marker.getAttribute('aria-valuenow');
+            const seen = marker.getBoundingClientRect();
+            const track = root.querySelector('.cad-steps').getBoundingClientRect();
+            await press('End');
+            return { start, at, median: times.sort((a, b) => a - b)[30], pointed, inView: seen.left >= track.left - 1 && seen.right <= track.right + 1, end: marker.getAttribute('aria-valuenow'), scrolled: root.querySelector('.cad-steps').scrollLeft };
+        });
+        console.log(`1,300 steps: ${found.median.toFixed(1)} ms a move, ${found.pointed.toFixed(1)} ms to point`);
+        assert.deepEqual([found.start, found.at, found.inView, found.end], [['0', 0], '60', true, '1300']);
+        assert.ok(found.scrolled > 10000, `the end isn't scrolled to: ${JSON.stringify(found)}`);
+        assert.ok(found.median < 50, `a move takes ${found.median} ms`);
+        await page.close();
+    });
     test('bodies that were hidden when the file was saved join the list, switched off', async () => {
         const page = await viewerPage();
         await page.evaluate(async (stl) => {
