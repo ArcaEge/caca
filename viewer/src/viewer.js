@@ -122,7 +122,14 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
     status(starting);
     const options = { signal: stop.signal, onProgress: (event) => { if (!destroyed) status(progressText(event)); } };
     open(options)
-        .then((design) => { if (!destroyed) show(design); })
+        .then(async (design) => {
+            // With no body to show, any that were hidden are all there is.
+            if (design.loadHidden && design.components?.length && !design.components.some((c) => c.bodies.length)) {
+                status('Working out the hidden bodies…');
+                await design.loadHidden().catch(() => { /* their names are still listed */ });
+            }
+            if (destroyed) design.dispose?.(); else show(design);
+        })
         .catch((error) => {
             if (destroyed) return;
             status(`Couldn't preview this file: ${error.message}.`);
@@ -138,13 +145,11 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             cleanups.push(() => URL.revokeObjectURL(pictureUrl));
         }
         const components = design.components || [];
-        const bodyCount = components.reduce((total, c) => total + c.bodies.length, 0) + design.hiddenBodies.length;
         // Hidden bodies the file has no preview of, and (FreeCAD) hidden ones
         // that are drawn but start switched off.
         // When every drawn body was saved hidden they are all shown (see
         // scene), so none of them counts as hidden.
         const allHidden = components.some((c) => c.bodies.length) && components.every((c) => c.bodies.every((b) => b.hidden));
-        const hiddenCount = design.hiddenBodies.length + (allHidden ? 0 : components.reduce((total, c) => total + c.bodies.filter((b) => b.hidden).length, 0));
         let sketchCount = components.reduce((total, c) => total + c.sketches.length, 0);
         // Sketches that come with a timeline loaded later (Onshape's) are
         // counted once they arrive, even where the app's own aren't.
@@ -154,6 +159,10 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         const summarize = (added = 0) => {
             lateSketches += added;
             sketchCount += added;
+            // (Hidden bodies can join their components later.)
+            const count = (wanted) => components.reduce((total, c) => total + c.bodies.filter(wanted).length, 0) + design.hiddenBodies.length;
+            const bodyCount = count(() => true);
+            const hiddenCount = count((b) => b.hidden && !allHidden);
             onSummary([
             bodyCount || !sketchCount ? `${bodyCount} ${bodyCount === 1 ? one : many}` : null,
             hiddenCount ? `${hiddenCount} hidden` : null,
@@ -171,7 +180,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         summarize();
 
         const viewer = components.some((c) => c.bodies.length || c.sketches.some((s) => s.lines))
-            ? scene(design, components, design.unit)
+            ? scene(design, components, design.unit, summarize)
             : null;
         if (!viewer) {
             status(design.components
@@ -193,7 +202,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         }
     }
 
-    function scene(design, components, unit) {
+    function scene(design, components, unit, counted) {
         status('');
         const three = new THREE.Scene();
         // Orthographic by default, as CAD programs usually are; the
@@ -1115,6 +1124,52 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             planesCame = true;
             addPlanes(list, componentGroups[0] || model, root.children);
         }
+        // A component's Bodies folder, which comes after its origin once there
+        // is anything to put in it.
+        function bodyList(component, group, origin) {
+            const bodies = new THREE.Group();
+            let folder = null;
+            let items = [];
+            const add = (name, body) => {
+                let object = null;
+                if (body) {
+                    object = bodyObject(body, name, paint);
+                    // Drawn, but hidden as it was when the file was saved,
+                    // unless every body was: an empty view helps no one.
+                    if (body.hidden && !allHidden) object.visible = false;
+                    bodies.add(object);
+                    meshes.push(object.children[0]);
+                    everyBody.push({ body, object });
+                }
+                const node = setLeaf(entry({ label: name, icon: icons.tree.body, object, onChange: changed, off: !body, offTitle: app.hiddenNote(name),
+                    onSelect: object ? () => select(object) : null }));
+                if (object) rows.set(object, node.row);
+                if (object && properties) {
+                    drawn.push({ name, body, object });
+                    node.row.append(infoButton(name, () => showProperties({ name, body, object })));
+                }
+                return { name, body, object, item: node.item };
+            };
+            // Puts in the bodies that aren't there yet, and the names of those
+            // there is no shape for. Gives the new bodies' objects.
+            return { fill() {
+                const names = component.hidden || [];
+                const there = new Set(items.map(({ body }) => body));
+                const fresh = component.bodies.map((body, k) => ({ body, name: body.name || `Body (${k + 1})` })).filter(({ body }) => !there.has(body)).map(({ name, body }) => add(name, body));
+                items = [...items.filter(({ body }) => body), ...fresh, ...names.map((name) => add(name, null))].sort(byNumber);
+                if (!items.length) return [];
+                if (!folder) {
+                    group.add(bodies);
+                    // Onshape calls them parts.
+                    folder = entry({ label: app.bodiesLabel || 'Bodies', icon: icons.tree.folder, object: bodies, onChange: changed, note: '' });
+                    origin.after(folder.item);
+                }
+                folder.row.querySelector('.cad-count').textContent = String(items.length);
+                folder.children.replaceChildren(...items.map(({ item }) => item));
+                return fresh;
+            } };
+        }
+        const bodyLists = [];
         const componentNodes = [];
         const switches = [];
         components.forEach((component, index) => {
@@ -1138,41 +1193,10 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 componentNodes[index] = node.children;
                 parent = node.children;
             }
-            parent.append(originEntry(group));
-
-            const hidden = component.hidden || [];
-            if (component.bodies.length || hidden.length) {
-                const bodies = new THREE.Group();
-                group.add(bodies);
-                // Onshape calls them parts.
-                const folder = entry({ label: app.bodiesLabel || 'Bodies', icon: icons.tree.folder, object: bodies, onChange: changed,
-                    note: String(component.bodies.length + hidden.length) });
-                parent.append(folder.item);
-                const items = [
-                    ...component.bodies.map((body, k) => ({ name: body.name || `Body (${k + 1})`, body })),
-                    ...hidden.map((name) => ({ name, body: null })),
-                ].sort(byNumber);
-                for (const { name, body } of items) {
-                    let object = null;
-                    if (body) {
-                        object = bodyObject(body, name, paint);
-                        // Drawn, but hidden as it was when the file was saved,
-                        // unless every body was: an empty view helps no one.
-                        if (body.hidden && !allHidden) object.visible = false;
-                        bodies.add(object);
-                        meshes.push(object.children[0]);
-                        everyBody.push({ body, object });
-                    }
-                    const node = setLeaf(entry({ label: name, icon: icons.tree.body, object, onChange: changed, off: !body, offTitle: app.hiddenNote(name),
-                        onSelect: object ? () => select(object) : null }));
-                    if (object) rows.set(object, node.row);
-                    if (object && properties) {
-                        drawn.push({ name, body, object });
-                        node.row.append(infoButton(name, () => showProperties({ name, body, object })));
-                    }
-                    folder.children.append(node.item);
-                }
-            }
+            const origin = originEntry(group);
+            parent.append(origin);
+            bodyLists[index] = bodyList(component, group, origin);
+            bodyLists[index].fill();
             if (component.sketches.length) addSketches(component.sketches, group, parent);
             if (component.planes?.length) addPlanes(component.planes, group, parent);
         });
@@ -2456,12 +2480,36 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             cleanups.push(() => clearTimeout(later));
         }
 
+        // The bodies that were hidden when the file was saved, where it takes a
+        // while to work them out: they join the browser switched off.
+        if (design.loadHidden) {
+            const later = setTimeout(() => {
+                design.loadHidden({ ahead: true }).then((found) => {
+                    if (destroyed || !found) return;
+                    for (const { body, object } of bodyLists.flatMap((list) => list.fill())) {
+                        if (rolledReplaces?.(body)) markRolled(object);
+                    }
+                    dressed = -1;
+                    overhang.key = '';
+                    counted();
+                    changed();
+                }).catch(() => { /* their names are still listed */ });
+            }, 200);
+            cleanups.push(() => clearTimeout(later));
+        }
+
         // The timeline rolled back: sketches made after the marker hidden,
         // and, where the reader knows how the model looked then, the bodies
         // it replaces hidden and that model drawn in their place.
         const rolledSketches = new Map();
         const rolledBodies = new Map();
         const rolledObjects = [];
+        let rolledReplaces = null;
+        function markRolled(object) {
+            rolledBodies.set(object, object.visible);
+            object.visible = false;
+            rows.get(object)?.classList.add('is-rolled');
+        }
         function rollSketches(later) {
             for (const [object, was] of rolledSketches) object.visible = was;
             rolledSketches.clear();
@@ -2486,15 +2534,13 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
                 rows.get(object)?.classList.remove('is-rolled');
             }
             rolledBodies.clear();
+            rolledReplaces = list ? replaces : null;
             if (isolated) setIsolate(false);
             if (list) {
                 // As the editors list only what exists at the marker, the
                 // bodies it replaces are dimmed in the browser.
                 for (const { body, object } of everyBody) {
-                    if (!replaces(body)) continue;
-                    rolledBodies.set(object, object.visible);
-                    object.visible = false;
-                    rows.get(object)?.classList.add('is-rolled');
+                    if (replaces(body)) markRolled(object);
                 }
                 // Saved hidden stays hidden, unless all of it was (as for
                 // the finished model).

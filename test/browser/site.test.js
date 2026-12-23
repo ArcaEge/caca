@@ -62,6 +62,23 @@ const drawn = (page) => page.locator('.cad-stage > canvas').waitFor({ timeout: 6
 const picture = (page, name) => page.screenshot({ path: `${PICTURES}/${name}.png` });
 const summary = (page) => page.locator('#summary').textContent();
 
+// The viewer by itself, in a page of its own, for designs made up in a test.
+async function viewerPage() {
+    const page = await browser.newPage();
+    const root = new URL('../../', import.meta.url);
+    await page.route('http://viewer.test/**', async (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">${JSON.stringify({ imports: {
+            three: '/node_modules/three/build/three.module.js', 'three/addons/': '/node_modules/three/examples/jsm/',
+            '@arcaege/unc': '/node_modules/@arcaege/unc/src/index.js', fzstd: '/node_modules/fzstd/esm/index.mjs',
+        } })}</script><link rel="stylesheet" href="/viewer/viewer.css"><div id="now" style="height:300px"></div><div id="later" style="height:300px"></div>` });
+        const body = await readFile(new URL(`.${pathname}`, root)).catch(() => null);
+        return body ? route.fulfill({ body, contentType: pathname.endsWith('.css') ? 'text/css' : 'text/javascript' }) : route.fulfill({ status: 404 });
+    });
+    await page.goto('http://viewer.test/');
+    return page;
+}
+
 describe('opening files', () => {
     for (const [name, bytes, says] of [
         ['box.stl', stlBox([10, 20, 30]), /1 body/],
@@ -698,19 +715,8 @@ describe('the look', () => {
         await page.context().close();
     });
     test("a history that is asked for step by step doesn't play", async () => {
-        // The viewer by itself, given what atlantis's Onshape plugin gives it.
-        const page = await browser.newPage();
-        const root = new URL('../../', import.meta.url);
-        await page.route('http://viewer.test/**', async (route) => {
-            const { pathname } = new URL(route.request().url());
-            if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">${JSON.stringify({ imports: {
-                three: '/node_modules/three/build/three.module.js', 'three/addons/': '/node_modules/three/examples/jsm/',
-                '@arcaege/unc': '/node_modules/@arcaege/unc/src/index.js', fzstd: '/node_modules/fzstd/esm/index.mjs',
-            } })}</script><link rel="stylesheet" href="/viewer/viewer.css"><div id="now" style="height:300px"></div><div id="later" style="height:300px"></div>` });
-            const body = await readFile(new URL(`.${pathname}`, root)).catch(() => null);
-            return body ? route.fulfill({ body, contentType: pathname.endsWith('.css') ? 'text/css' : 'text/javascript' }) : route.fulfill({ status: 404 });
-        });
-        await page.goto('http://viewer.test/');
+        // What atlantis's Onshape plugin gives it.
+        const page = await viewerPage();
         await page.evaluate(async (stl) => {
             const { createUnc } = await import('@arcaege/unc');
             const { mount } = await import('/viewer/src/index.js');
@@ -726,6 +732,52 @@ describe('the look', () => {
         const now = await labels('now');
         assert.equal(now[2], 'Play the history');
         assert.deepEqual(await labels('later'), now.filter((label) => label !== 'Play the history'));
+        await page.close();
+    });
+    test('bodies that were hidden when the file was saved join the list, switched off', async () => {
+        const page = await viewerPage();
+        await page.evaluate(async (stl) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            // A design whose hidden bodies are worked out when asked for: one
+            // comes out, and one doesn't.
+            const open = (shown, asked) => async () => {
+                const design = await createUnc().open(new File([new Uint8Array(stl)], 'box.stl'));
+                const [component] = design.components;
+                const [body] = component.bodies;
+                body.name = 'Body1';
+                if (!shown) component.bodies = [];
+                component.hidden = ['Body3', 'Body10'];
+                design.hiddenBodies = [...component.hidden];
+                design.loadHidden = async (options) => {
+                    asked.push(options?.ahead || false);
+                    if (asked.length > 1) return [];
+                    const found = { ...body, name: 'Body3', hidden: true };
+                    component.bodies.push(found);
+                    component.hidden = design.hiddenBodies = ['Body10'];
+                    return [{ component: 0, body: found }];
+                };
+                return design;
+            };
+            window.asked = { now: [], later: [] };
+            window.said = { now: [], later: [] };
+            for (const id of ['now', 'later']) {
+                mount(document.getElementById(id), { open: open(id === 'now', window.asked[id]), onSummary: (text) => window.said[id].push(text) });
+            }
+        }, [...stlBox([10, 20, 30])]);
+        const rows = (id) => page.locator(`#${id} .cad-node`, { has: page.locator(':scope > .cad-row > .cad-name', { hasText: /^Body\d/ }) }).evaluateAll((all) => all.map((one) => [
+            one.querySelector('.cad-name').textContent, one.querySelector('.cad-bulb')?.getAttribute('aria-pressed') ?? 'none',
+        ]));
+        await page.locator('#now .cad-bulb[aria-label="Show Body3"]').waitFor({ state: 'attached' });
+        assert.deepEqual(await rows('now'), [['Body1', 'true'], ['Body3', 'false'], ['Body10', 'none']]);
+        await page.locator('#later .cad-bulb[aria-label="Hide Body3"]').waitFor({ state: 'attached' });
+        // With no other body to see, it starts switched on.
+        assert.deepEqual(await rows('later'), [['Body3', 'true'], ['Body10', 'none']]);
+        assert.deepEqual((await page.evaluate(() => window.asked)).now, [true]);
+        assert.equal((await page.evaluate(() => window.asked)).later[0], false);
+        assert.match(await page.evaluate(() => window.said.now.at(-1)), /^3 bodies · 2 hidden/);
+        await page.locator('#now .cad-bulb[aria-label="Show Body3"]').click();
+        assert.deepEqual((await rows('now'))[1], ['Body3', 'true']);
         await page.close();
     });
     test('the viewer on a phone', async () => {
