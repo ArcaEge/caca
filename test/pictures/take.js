@@ -110,6 +110,19 @@ for (const theme of ['light', 'dark']) {
     await picture(page, 'timeline');
     await page.context().close();
 }
+for (const theme of ['light', 'dark']) {
+    // How fast the history plays, and several bodies selected.
+    const page = await visit(theme);
+    await open(page);
+    await page.locator('.cad-play').click({ button: 'right' });
+    await picture(page, theme === 'light' ? 'play-speed' : 'play-speed-dark');
+    await page.keyboard.press('Escape');
+    const names = page.locator('.cad-tree .cad-row:has(.cad-bulb) > .cad-name.is-selectable:visible');
+    await names.first().click();
+    await names.nth(await names.count() - 1).click({ modifiers: ['Shift'] });
+    await picture(page, theme === 'light' ? 'select' : 'select-dark');
+    await page.context().close();
+}
 {
     const page = await visit('light');
     await open(page);
