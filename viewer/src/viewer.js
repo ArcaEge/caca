@@ -5,6 +5,7 @@ import { measure } from '@arcaege/unc';
 import { choices } from './choices.js';
 import { componentSwitch } from './components.js';
 import { button, decorate, el, reicon, relabel, showText } from './dom.js';
+import { earlyView } from './early.js';
 import { bodyCount, exporter, FORMATS, saveFile, toExport } from './exports.js';
 import { iconSet } from './icons.js';
 import { light } from './light.js';
@@ -127,7 +128,15 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
     }, { capture: true, signal: stop.signal });
 
     working(starting);
-    const options = { signal: stop.signal, onProgress: (event) => { if (!destroyed) { statusLine.hidden = false; progress.follow(event); } } };
+    // The parts of a big file that are ready are looked at meanwhile.
+    const early = earlyView(stage, paint);
+    cleanups.push(() => early.stop());
+    let from = null;
+    const options = {
+        signal: stop.signal,
+        onProgress: (event) => { if (!destroyed) { statusLine.hidden = false; progress.follow(event); } },
+        onBodies: (bodies, about) => { if (!destroyed) early.add(bodies, about); },
+    };
     open(options)
         .then(async (design) => {
             // With no body to show, any that were hidden are all there is.
@@ -139,11 +148,13 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         })
         .catch((error) => {
             if (destroyed) return;
+            early.stop();
             status(`Couldn't preview this file: ${error.message}.`);
             onSummary('Preview failed');
         });
 
     function show(design) {
+        from = early.stop();
         // Whatever the reader keeps running for the design (a mesher for
         // rolling the timeline back) stops with the viewer.
         if (design.dispose) cleanups.push(() => design.dispose());
@@ -2533,7 +2544,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         observer.observe(stage);
         cleanups.push(() => observer.disconnect());
         resize();
-        fit();
+        fit(from);
 
         // What each face is exactly (a cylinder of this radius, ...), for
         // measuring, worked out once the design is on screen.

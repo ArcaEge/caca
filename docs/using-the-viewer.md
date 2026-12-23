@@ -18,7 +18,7 @@ viewer.destroy();
 
 | Option | |
 | --- | --- |
-| `open(options)` | gives the design, a promise of what `unc.open` answers. Pass `options` on: they hold `signal` and `onProgress` |
+| `open(options)` | gives the design, a promise of what `unc.open` answers. Pass `options` on: they hold `signal`, `onProgress` and `onBodies` |
 | `app` | what to say about the program it comes from. `kindOf(name).app` picks one by file name; `programs.js` lists what one holds, so you can write your own |
 | `icons` | your own icons, see [theming.md](theming.md) |
 | `fullPage` | `false` leaves out the full-page button, for a viewer that is the page already. Its keys then work wherever the pointer is |
@@ -40,6 +40,8 @@ The viewer says what is happening, with a bar under it if that takes more than a
 - An event's `share`, from 0 to 1, is how far the whole opening is. Once one has come the bar goes by nothing else, and never goes back.
 - Without it the bar goes by `received` or `done` out of `total`, and starts again with each step.
 - With none of these it moves without saying how far it is.
+
+The bodies your `open` passes to `onBodies` (unc does so for a big STEP file) are drawn as they come, over the bar. They can be turned but no more until the whole design is there, which is then seen from the same side.
 
 `progressText(event)` gives the words by themselves. To show the same line and bar elsewhere on your page, as caca's start page does for a download:
 

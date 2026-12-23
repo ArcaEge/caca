@@ -1323,6 +1323,37 @@ describe('the viewer', () => {
         assert.equal(await page.locator('#later .cad-progress').isVisible(), false);
         await page.close();
     });
+    test('the parts that are ready are drawn while the rest is read', async () => {
+        const page = await viewerPage();
+        await page.evaluate(async (stl) => {
+            const { mount } = await import('/viewer/src/index.js');
+            const { createUnc } = await import('@arcaege/unc');
+            window.design = await createUnc().open(new File([new Uint8Array(stl)], 'box.stl'));
+            mount(document.getElementById('now'), { open: (options) => new Promise((resolve) => { window.opening = { ...options, resolve }; }) });
+            window.opening.onProgress({ stage: 'meshing', name: 'box', done: 1, total: 9, share: 0.3 });
+        }, [...stlBox([10, 20, 30])]);
+        assert.equal(await page.locator('#now .cad-early').count(), 0);
+        await page.evaluate(() => window.opening.onBodies(window.design.components[0].bodies, { upAxis: 'z' }));
+        const early = page.locator('#now .cad-early canvas');
+        await early.waitFor();
+        assert.equal(await page.locator('#now .cad-status-text').isVisible(), true);
+        const [box, bar] = [await early.boundingBox(), await page.locator('#now .cad-progress').boundingBox()];
+        assert.ok(bar.y > box.y + box.height * 0.7, 'the bar is under the parts');
+        // Something is drawn in the middle, in a body's own colour.
+        const middle = await early.screenshot();
+        assert.ok(middle.length > 2000);
+        await picture(page, 'early');
+        await page.mouse.move(box.x + 200, box.y + 100);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 300, box.y + 120, { steps: 4 });
+        await page.mouse.up();
+        await page.evaluate(() => window.opening.resolve(window.design));
+        await page.locator('#now .cad-stage > canvas').waitFor();
+        assert.equal(await page.locator('#now .cad-early').count(), 0);
+        assert.equal(await page.locator('#now .cad-status').isVisible(), false);
+        assert.equal(await page.locator('#now .is-early').count(), 0);
+        await page.close();
+    });
     test('measuring, properties, section, overhang and exploded view', async () => {
         const page = await visit();
         await page.setInputFiles('#files', file('box.step', stepBox([10, 20, 30])));

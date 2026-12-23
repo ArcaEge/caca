@@ -249,6 +249,11 @@ html.cad-locked { overflow: hidden; }
     color: var(--cad-ink-2);
 }
 
+/* The parts of a big file that are ready, with how far it is under them. */
+.cad-root .cad-early { position: absolute; inset: 0; }
+.cad-root .cad-early canvas { display: block; }
+.cad-root .cad-stage.is-early .cad-status { z-index: 2; top: auto; padding-top: 0; padding-bottom: calc(14 * var(--px)); pointer-events: none; }
+
 .cad-root .cad-status-text { max-width: 100%; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 
 /* How far an opening is (progress-line.js). It waits a moment before it shows,

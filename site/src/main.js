@@ -20,7 +20,7 @@ const NOTES = 500;
 const REPO_NOTES = 30;
 const progress = progressLine(at('status-text'));
 
-const unc = createUnc({ plugins: [filesPlugin], occtBase: new URL('occt/', document.baseURI).href });
+const unc = createUnc({ plugins: [filesPlugin], occtBase: new URL('occt/', document.baseURI).href, remember: true });
 
 let shown = null;
 let opening = null;
