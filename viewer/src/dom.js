@@ -23,11 +23,11 @@ export function decorate(node, icon, key = '') {
 }
 export const relabel = (node, words) => { (node.querySelector('.cad-label') || node).textContent = words; };
 
-// Sets a line's text; one that ends in an ellipsis is work under way, so
-// the line shows a spinner with it.
+// Sets a line's text; one that ends in an ellipsis, or in one and how far it
+// is, is work under way, so the line shows a spinner with it.
 export function showText(node, text) {
     node.textContent = text || '';
-    node.classList.toggle('is-busy', /…$/.test(text || ''));
+    node.classList.toggle('is-busy', /…( \d+%)?$/.test(text || ''));
 }
 export const reicon = (node, icon) => { const slot = node.querySelector('.cad-icon'); if (slot) slot.innerHTML = icon; };
 

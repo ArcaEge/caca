@@ -11,7 +11,7 @@ import { light } from './light.js';
 import { markup } from './markup.js';
 import { bodyObject, centreOfMass, massOf, planeObject, planeQuad, sketchObject } from './objects.js';
 import { FUSION } from './programs.js';
-import { progressText } from './progress.js';
+import { progressLine } from './progress-line.js';
 import { cutFace } from './section.js';
 import { shading } from './shade.js';
 import { speedMenu } from './speed.js';
@@ -68,7 +68,9 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
     const dialog = host.querySelector('[data-cad-dialog]');
     const theme = themeOf(frame);
     const { colours, paint } = theme;
-    const status = (text) => { statusLine.hidden = !text; showText(statusLine, text); };
+    const progress = progressLine(statusLine.querySelector('.cad-status-text'));
+    const status = (text) => { statusLine.hidden = !text; progress.say(text); };
+    const working = (text) => { statusLine.hidden = !text; progress.work(text); };
     // Escape closes what is open, innermost first; each layer adds itself.
     const escapes = [];
 
@@ -124,13 +126,13 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         }
     }, { capture: true, signal: stop.signal });
 
-    status(starting);
-    const options = { signal: stop.signal, onProgress: (event) => { if (!destroyed) status(progressText(event)); } };
+    working(starting);
+    const options = { signal: stop.signal, onProgress: (event) => { if (!destroyed) { statusLine.hidden = false; progress.follow(event); } } };
     open(options)
         .then(async (design) => {
             // With no body to show, any that were hidden are all there is.
             if (design.loadHidden && design.components?.length && !design.components.some((c) => c.bodies.length)) {
-                status('Working out the hidden bodies…');
+                working('Working out the hidden bodies…');
                 await design.loadHidden().catch(() => { /* their names are still listed */ });
             }
             if (destroyed) design.dispose?.(); else show(design);
@@ -197,7 +199,6 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 image.src = pictureUrl;
                 image.alt = 'The picture saved with the design';
                 statusLine.prepend(image);
-                statusLine.classList.add('has-picture');
             }
         }
         if (design.timeline) {

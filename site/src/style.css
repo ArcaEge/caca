@@ -145,6 +145,8 @@ a { color: inherit; text-underline-offset: 3px; }
 
 .block-status { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .block-status p { flex: 1 1 220px; margin: 0; }
+/* The viewer's bar, under the words and the button. */
+.block-status .cad-progress { flex: 1 0 100%; order: 1; }
 .block-status.is-error { background: var(--red-soft); }
 .block-status a { font-weight: 500; }
 

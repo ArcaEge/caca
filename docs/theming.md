@@ -14,10 +14,10 @@ Set these on `.cad-root`, in a stylesheet that comes after `viewer.css`.
 | --- | --- |
 | `--cad-backdrop` | behind the model. Any `background`, gradients too |
 | `--cad-panel`, `--cad-panel-solid`, `--cad-head`, `--cad-bar` | floating panels, solid ones, their headings, the timeline bar |
-| `--cad-line`, `--cad-line-soft` | borders |
+| `--cad-line`, `--cad-line-soft` | borders. The first is also the empty part of the loading bar |
 | `--cad-ink`, `--cad-ink-2`, `--cad-ink-3` | text, from strongest to faintest |
 | `--cad-hover` | a row or button under the pointer |
-| `--cad-pick`, `--cad-pick-line` | what is selected: its background, and its outline and the marker on the timeline |
+| `--cad-pick`, `--cad-pick-line` | what is selected: its background, and its outline, the marker on the timeline and the loading bar |
 | `--cad-warn` | "no timeline" and the like |
 | `--cad-shadow` | under floating panels. A `box-shadow` |
 | `--cad-icon-part`, `--cad-icon-hot` | the icons: the part, and what a step did to it |

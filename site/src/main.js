@@ -2,7 +2,7 @@ import './style.css';
 import { createUnc } from '@arcaege/unc';
 import { resizable } from './file-list.js';
 import { renderText } from './text.js';
-import { boardOf, canPreview, isText, kindOf, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
+import { boardOf, canPreview, isText, kindOf, mountFiles, previewEntry, progressLine, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
 import { fetchRepo } from './fetch-repo.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
@@ -18,6 +18,7 @@ const statusLink = at('status-link');
 // each a download.
 const NOTES = 500;
 const REPO_NOTES = 30;
+const progress = progressLine(at('status-text'));
 
 const unc = createUnc({ plugins: [filesPlugin], occtBase: new URL('occt/', document.baseURI).href });
 
@@ -29,7 +30,7 @@ let opening = null;
 function say(text, { error = false, link = null, busy = false } = {}) {
     statusRow.hidden = !text;
     statusRow.classList.toggle('is-error', error);
-    showText(at('status-text'), text);
+    if (busy) progress.work(text); else progress.say(text);
     statusLink.hidden = !link;
     if (link) statusLink.href = link;
     at('cancel').hidden = !busy;
@@ -172,7 +173,7 @@ function openLink(text, { remember = true } = {}) {
         busy(repoLink(text)?.sure ? 'Listing the files…' : 'Downloading…');
         const found = await fetchAny(text, {
             signal,
-            onProgress: (event) => busy(progressText(event)),
+            onProgress: (event) => { if (!signal.aborted) progress.follow(event); },
             onCount: (count) => busy(`Listing the files (${count.toLocaleString()} so far)…`),
         });
         await show(found.files, signal, found.title ? found : null);

@@ -20,12 +20,22 @@ let home;
 // A site that lets other pages in, one that doesn't, and what was asked of it.
 let files;
 let filesPort;
+// Sends the rest of the slow file.
+let finishSlow;
 before(async () => {
     await mkdir(PICTURES, { recursive: true });
     files = http.createServer((request, response) => {
         const { pathname } = new URL(request.url, 'http://x');
         const headers = pathname.startsWith('/open/') ? { 'Access-Control-Allow-Origin': '*' } : {};
-        if (pathname.endsWith('.stl')) response.writeHead(200, { ...headers, 'Content-Length': stlBox([10, 20, 30]).length }).end(stlBox([10, 20, 30]));
+        // Half of a file, and the rest when the test says. (With a kind of its
+        // own, so that the browser doesn't wait for more to tell what it is.)
+        if (pathname.endsWith('/slow.obj')) {
+            const whole = Buffer.from('# nothing\n'.repeat(200_000) + Buffer.from(objBox([10, 20, 30])));
+            const half = Math.ceil(whole.length / 2);
+            response.writeHead(200, { ...headers, 'Content-Type': 'model/obj', 'X-Content-Type-Options': 'nosniff', 'Content-Length': whole.length });
+            response.write(whole.subarray(0, half));
+            finishSlow = () => response.end(whole.subarray(half));
+        } else if (pathname.endsWith('.stl')) response.writeHead(200, { ...headers, 'Content-Length': stlBox([10, 20, 30]).length }).end(stlBox([10, 20, 30]));
         // What a site does with a file only its members can have.
         else if (pathname.endsWith('/members.f3d')) response.writeHead(302, { ...headers, Location: 'page' }).end();
         else if (pathname.endsWith('/page')) response.writeHead(200, { ...headers, 'Content-Type': 'text/html' }).end('<p>hello');
@@ -358,6 +368,39 @@ describe('opening links', () => {
         assert.match(page.url(), /#url=http/);
         await page.goBack();
         await page.locator('#start').waitFor();
+        await page.context().close();
+    });
+    test('a bar shows how much of a download has come, and goes when it is done', async () => {
+        const page = await visit();
+        await paste(page, `http://127.0.0.1:${filesPort}/open/slow.obj`);
+        const bar = page.locator('#status .cad-progress');
+        await page.locator('#status .cad-progress[aria-valuenow="50"]').waitFor();
+        assert.match(await page.locator('#status-text').textContent(), /^Downloading .* MB of .* MB…$/);
+        assert.equal(await page.getByRole('progressbar', { name: /^Downloading/ }).count(), 1);
+        // Shown after its moment's wait, and filled half way.
+        await page.waitForFunction(() => {
+            const bar = document.querySelector('#status .cad-progress');
+            const whole = bar.getBoundingClientRect();
+            const filled = bar.firstChild.getBoundingClientRect().right - whole.left;
+            return getComputedStyle(bar).opacity === '1' && whole.width > 200 && Math.abs(filled / whole.width - 0.5) < 0.01;
+        });
+        await picture(page, 'link-downloading');
+        finishSlow();
+        await drawn(page);
+        assert.equal(await bar.isVisible(), false);
+        assert.equal(await page.locator('.cad-stage .cad-progress').isVisible(), false);
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+    test('a download that is cancelled leaves no bar', async () => {
+        const page = await visit();
+        await paste(page, `http://127.0.0.1:${filesPort}/open/slow.obj`);
+        await page.locator('#status .cad-progress[aria-valuenow="50"]').waitFor();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await page.locator('#status').waitFor({ state: 'hidden' });
+        await paste(page, 'nothing');
+        await page.getByText("That isn't a link").waitFor();
+        assert.equal(await page.locator('#status .cad-progress').isVisible(), false);
         await page.context().close();
     });
     test("a site that doesn't goes through the proxy", async () => {
@@ -1227,6 +1270,49 @@ describe('the look', () => {
 });
 
 describe('the viewer', () => {
+    test('a bar shows how far an opening is, until it is drawn or fails', async () => {
+        const page = await viewerPage();
+        // Two openings that go on when the test says.
+        const waits = await page.evaluate(async () => {
+            const { mount } = await import('/viewer/src/index.js');
+            window.openings = {};
+            for (const id of ['now', 'later']) {
+                mount(document.getElementById(id), { starting: 'Opening…', open: ({ onProgress }) => new Promise((resolve, reject) => { window.openings[id] = { onProgress, resolve, reject }; }) });
+            }
+            return getComputedStyle(document.querySelector('#now .cad-progress')).opacity;
+        });
+        assert.equal(waits, '0');
+        const state = () => page.evaluate(() => {
+            const bar = document.querySelector('#now .cad-progress');
+            return { text: document.querySelector('#now .cad-status-text').textContent, now: bar.getAttribute('aria-valuenow'), unknown: bar.classList.contains('is-unknown'), aloud: document.querySelector('#now .cad-progress-aloud').textContent };
+        });
+        const tell = (event) => page.evaluate((event) => window.openings.now.onProgress(event), event);
+        assert.deepEqual(await state(), { text: 'Opening…', now: null, unknown: true, aloud: 'Opening…' });
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('#now .cad-progress')).opacity === '1');
+        await tell({ stage: 'asking', name: 'Lamp' });
+        assert.deepEqual(await state(), { text: 'Reading Lamp…', now: null, unknown: true, aloud: 'Reading Lamp…' });
+        await tell({ stage: 'reading', share: 0.2 });
+        await tell({ stage: 'reading', share: 0.42 });
+        await tell({ stage: 'reading', share: 0.3 });
+        // Only the step's start is read out.
+        assert.deepEqual(await state(), { text: 'Reading the design… 42%', now: '42', unknown: false, aloud: 'Reading the design… 20%' });
+        assert.equal(await page.getByRole('progressbar', { name: 'Reading the design… 42%' }).count(), 1);
+        assert.equal(await page.locator('#now .cad-status-text.is-busy').count(), 1);
+        await picture(page, 'opening');
+
+        await page.evaluate(() => window.openings.now.reject(new Error('it is broken')));
+        await page.locator('#now .cad-status-text', { hasText: "Couldn't preview this file: it is broken." }).waitFor();
+        assert.equal(await page.locator('#now .cad-progress').isVisible(), false);
+
+        await page.evaluate(async (stl) => {
+            const { createUnc } = await import('@arcaege/unc');
+            window.openings.later.resolve(await createUnc().open(new File([new Uint8Array(stl)], 'box.stl')));
+        }, [...stlBox([10, 20, 30])]);
+        await page.locator('#later .cad-stage > canvas').waitFor();
+        assert.equal(await page.locator('#later .cad-status').isVisible(), false);
+        assert.equal(await page.locator('#later .cad-progress').isVisible(), false);
+        await page.close();
+    });
     test('measuring, properties, section, overhang and exploded view', async () => {
         const page = await visit();
         await page.setInputFiles('#files', file('box.step', stepBox([10, 20, 30])));

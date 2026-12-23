@@ -238,13 +238,57 @@ html.cad-locked { overflow: hidden; }
     position: absolute;
     inset: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin: 0;
+    gap: calc(10 * var(--px));
     padding: calc(20 * var(--px)) calc(20 * var(--px)) calc(20 * var(--px)) calc(250 * var(--px));
     text-align: center;
     font-size: calc(13 * var(--px));
     color: var(--cad-ink-2);
+}
+
+.cad-root .cad-status-text { max-width: 100%; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* How far an opening is (progress-line.js). It waits a moment before it shows,
+   so that a quick one doesn't flash it, but has its place from the start, so
+   that nothing moves. Only transforms and opacity change: the browser can go on
+   with those while the page is busy reading. */
+.cad-root .cad-progress {
+    flex: none;
+    width: calc(220 * var(--px));
+    max-width: 100%;
+    height: calc(3 * var(--px));
+    overflow: hidden;
+    border-radius: calc(2 * var(--px));
+    background: var(--cad-line);
+    animation: cad-progress-show 200ms 300ms backwards;
+}
+.cad-root .cad-progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--cad-pick-line);
+    transition: transform 200ms ease-out;
+}
+.cad-root .cad-progress.is-unknown .cad-progress-fill {
+    width: 35%;
+    animation: cad-progress-slide 1.4s ease-in-out infinite;
+}
+/* Only for screen readers. */
+.cad-root .cad-progress-aloud { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes cad-progress-show { from { opacity: 0; } }
+@keyframes cad-progress-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(286%); }
+}
+@keyframes cad-progress-fade {
+    from { opacity: 0.3; }
+    to { opacity: 0.8; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cad-root .cad-progress-fill { transition: none; }
+    .cad-root .cad-progress.is-unknown .cad-progress-fill { width: 100%; animation: cad-progress-fade 1.6s ease-in-out infinite alternate; }
 }
 
 .cad-root .cad-status[hidden],
@@ -820,7 +864,6 @@ html.cad-locked { overflow: hidden; }
     border-radius: 3px;
     background: #fff;
 }
-.cad-root .cad-status.has-picture { flex-direction: column; gap: calc(10 * var(--px)); }
 .cad-root .cad-picture.is-stage { width: auto; max-width: min(100%, 420 * var(--px)); max-height: 70%; }
 
 /* ---------- Several files, such as an archive's ---------- */

@@ -19,7 +19,7 @@ export const markup = ({ pane = 'Browser', up = 'Which axis points up', timeline
                 <div class="cad-browser-body" data-cad-tree></div>
             </details>
         </aside>
-        <p class="cad-status" data-cad-status role="status"></p>
+        <div class="cad-status" data-cad-status><p class="cad-status-text" role="status"></p></div>
         <div class="cad-panels">
             <div class="cad-dialog" data-cad-dialog role="dialog" aria-label="Feature" hidden></div>
             ${panel('measure', 'Measure', 'cad-measure')}

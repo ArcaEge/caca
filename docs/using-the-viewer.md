@@ -33,6 +33,27 @@ Export, in the toolbar and under several selected, saves bodies as STEP, 3MF or 
 
 The keys S, O, E, I, V and F (section, overhang, exploded, isolate, show or hide the selected, full page) work while the pointer is over the viewer. The viewer hears them before the page does.
 
+### While it opens
+
+The viewer says what is happening, with a bar under it if that takes more than a moment. Both come from the events your `open` passes to `onProgress`, which are unc's:
+
+- An event's `share`, from 0 to 1, is how far the whole opening is. Once one has come the bar goes by nothing else, and never goes back.
+- Without it the bar goes by `received` or `done` out of `total`, and starts again with each step.
+- With none of these it moves without saying how far it is.
+
+`progressText(event)` gives the words by themselves. To show the same line and bar elsewhere on your page, as caca's start page does for a download:
+
+```js
+import { progressLine } from '@arcaege/caca';
+
+const line = progressLine(paragraph); // inside a .cad-root; the bar goes right after it
+line.work('Downloading…');            // begun, with no telling how far it is
+line.follow(event);                   // one of unc's events
+line.say('');                         // over: only the text, if any, and no bar
+```
+
+Screen readers are told of each new step, not of every change to the line.
+
 ### Designs that load in parts
 
 A design from a server can leave some of itself for later. The viewer handles these when they are there:
