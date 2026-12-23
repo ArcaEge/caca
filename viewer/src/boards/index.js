@@ -167,7 +167,6 @@ export function mountBoard(host, { load, what, view = 'board', icons: given, ful
         .then((design) => { if (design && !gone) return show(design); return null; })
         .catch((error) => {
             if (gone) return;
-            console.error(error);
             say(`Couldn't preview this file: ${error.message}.`);
             onSummary('Preview failed');
         });
