@@ -872,7 +872,7 @@ describe('the look', () => {
             mount(document.getElementById('now'), { open });
         }, [...stlBox([10, 20, 30])]);
         const name = (label) => page.locator('#now .cad-name', { hasText: new RegExp(`^${label}(:1)?$`) });
-        const bulb = (label) => page.locator('#now .cad-row', { has: name(label) }).locator('.cad-bulb');
+        const bulb = (label) => page.locator('#now .cad-row', { has: page.locator('.cad-name', { hasText: new RegExp(`^${label}(:1)?$`) }) }).locator('.cad-bulb');
         const chosen = () => page.locator('#now .cad-row.is-selected .cad-name').allTextContents();
         const on = async (...labels) => (await Promise.all(labels.map((label) => bulb(label).getAttribute('aria-pressed')))).map((is) => is === 'true');
         const bar = page.locator('#now .cad-chosen');
