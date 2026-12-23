@@ -79,9 +79,10 @@ const noSound = (name) => ({ label: 'Audio', cannot: `Browsers can't play ${name
 const noFilm = (name) => ({ label: 'Video', cannot: `Browsers can't play ${name}. Convert it to MP4 to play it here.` });
 
 // How each kind of file is previewed, by its ending: `app` for a design,
-// `board` for a circuit board, `text`, `media` (a sound's or a video's type) or
-// `picture` (a photo's type, or for the picture inside a file, 'saved' for a
-// SolidWorks drawing's and 'krita'). `cannot` says why there is no preview. A design's label is unc's.
+// `board` for a circuit board, `text` (and `table` for rows and columns of it),
+// `media` (a sound's or a video's type) or `picture` (a photo's type, or for the
+// picture inside a file, 'saved' for a SolidWorks drawing's and 'krita').
+// `cannot` says why there is no preview. A design's label is unc's.
 export const KINDS = {
     '.f3d': { app: FUSION },
     '.f3z': { app: FUSION },
@@ -108,7 +109,9 @@ export const KINDS = {
     '.markdown': text('Markdown'),
     '.scad': text('OpenSCAD'),
     '.py': text('Python'),
-    '.csv': text(),
+    // Handed whole to the page to lay out, however long (see files.js).
+    '.csv': { ...text('CSV'), table: true },
+    '.tsv': { ...text('TSV'), table: true },
     '.json': text('JSON'),
     // Its firmware and scripts.
     '.ino': text('Arduino'),

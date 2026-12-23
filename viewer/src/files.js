@@ -16,6 +16,9 @@ import { mount } from './viewer.js';
 
 // Text is shown as it is, up to this much; past it, the start of it.
 const TEXT_LIMIT = 512 * 1024;
+// A page that lays out tables gets up to this much of one, since it need only
+// draw the rows in view.
+const TABLE_LIMIT = 200 * 1024 * 1024;
 // A file with an ending that isn't known is unpacked to see if it is text, when
 // it is no bigger than this.
 const UNKNOWN_LIMIT = 64 * 1024 * 1024;
@@ -23,6 +26,10 @@ const UNKNOWN = { label: null, text: true, unknown: true };
 // With more files than this, a closed folder's are only put in the page when it
 // is opened.
 const MANY = 2000;
+const linesOf = (text) => {
+    const lines = text.replace(/\n$/, '').split('\n').length;
+    return `${lines} line${lines === 1 ? '' : 's'}`;
+};
 const howShown = (entry) => kindOf(entry.name) || (entry.size <= UNKNOWN_LIMIT ? UNKNOWN : null);
 
 const blobOf = async (entry) => (entry.blob ? entry.blob() : new Blob([await entry.bytes()]));
@@ -36,9 +43,10 @@ export function sizeText(bytes) {
 // Previews one entry in `host`: a design in the viewer, a text file as text, a
 // picture as a picture, and sound and video in a player, under a line with its name and a download
 // button. `options` go to the viewer, but for `renderText(entry, text)`, which
-// gives an element to show a text file in, or null to show it as it is. A file
-// of no kind known here is shown if it turns out to be text. Returns { destroy() }, or null when
-// this kind of file has no preview. `entries` are the files it came with: a
+// gives an element to show a text file in, { element, summary } to say more of it
+// than how many lines it has, or null to show it as it is. A file of no kind
+// known here is shown if it turns out to be text. Returns { destroy() }, or null
+// when this kind of file has no preview. `entries` are the files it came with: a
 // circuit board can take several, such as one for each layer.
 export function previewEntry(host, entry, options = {}, entries = [entry]) {
     const kind = howShown(entry);
@@ -96,10 +104,26 @@ export function previewEntry(host, entry, options = {}, entries = [entry]) {
     }
     if (kind.text) {
         const body = el('pre', 'cad-file-text');
+        // The page's own way to show some text, if it has one for this file.
+        const laidOut = async (text) => {
+            const shown = await Promise.resolve(options.renderText?.(entry, text)).catch(() => null);
+            return shown && !shown.element ? { element: shown } : shown;
+        };
         entry.bytes().then(async (bytes) => {
             if (gone) return;
             if (kind.board && isBoardFile(kind, bytes)) { await showBoard(bytes); return; }
             box.append(body);
+            // A long table would take a while to show as text first.
+            if (kind.table && options.renderText && bytes.length <= TABLE_LIMIT) {
+                const text = textOf(bytes);
+                const table = await laidOut(text);
+                if (gone) return;
+                if (table) {
+                    body.replaceWith(table.element);
+                    say(table.summary || linesOf(text));
+                    return;
+                }
+            }
             const cut = bytes.length > TEXT_LIMIT;
             const start = cut ? bytes.subarray(0, TEXT_LIMIT) : bytes;
             if ((kind.unknown || kind.board) && !looksLikeText(start, cut)) {
@@ -109,12 +133,12 @@ export function previewEntry(host, entry, options = {}, entries = [entry]) {
                 return;
             }
             body.textContent = textOf(start, cut);
-            const lines = body.textContent.replace(/\n$/, '').split('\n').length;
-            say(cut ? `the first ${sizeText(TEXT_LIMIT)} of ${sizeText(bytes.length)}` : `${lines} line${lines === 1 ? '' : 's'}`);
-            // The page's own way to show it, if it has one for this file. It
-            // is there as it is until then, and if that goes wrong.
-            const shown = cut ? null : await Promise.resolve(options.renderText?.(entry, body.textContent)).catch(() => null);
-            if (shown && !gone) body.replaceWith(shown);
+            say(cut ? `the first ${sizeText(TEXT_LIMIT)} of ${sizeText(bytes.length)}` : linesOf(body.textContent));
+            // It is there as it is until it is laid out, and if that goes wrong.
+            const shown = cut || kind.table ? null : await laidOut(body.textContent);
+            if (!shown || gone) return;
+            body.replaceWith(shown.element);
+            if (shown.summary) say(shown.summary);
         }).catch(failed);
         return handle;
     }

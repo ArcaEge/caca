@@ -280,6 +280,40 @@ a { color: inherit; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { .is-busy::before { animation-duration: 2.4s; } }
 
+/* ---------- a CSV as a table ---------- */
+
+/* The table scrolls in a box of its own, with the cell being read under it. */
+.view .cad-file .csv { display: flex; flex-direction: column; padding: 0; overflow: hidden; font-size: 14px; white-space: normal; }
+.csv-scroll { flex: 1; min-height: 0; overflow: auto; overflow-anchor: none; }
+.csv-scroll:focus-visible { outline-offset: -2px; }
+.csv table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+/* Every row is as tall as table.js takes it to be (--csv-row), whatever is in
+   it, so that it knows where each one goes. */
+.csv :is(th, td) {
+    height: var(--csv-row);
+    padding: 0 12px;
+    border: solid var(--line-soft);
+    border-width: 0 1px 1px 0;
+    overflow: hidden;
+    font-weight: 400;
+    line-height: calc(var(--csv-row) - 1px);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.csv thead th { position: sticky; z-index: 2; top: 0; border-color: var(--line); background: var(--paper-2); font-weight: 600; }
+.csv .is-number { text-align: right; }
+.csv .csv-number { position: sticky; z-index: 1; left: 0; border-color: var(--line); background: var(--paper); color: var(--ink-3); text-align: right; user-select: none; }
+.csv thead .csv-number { z-index: 3; background: var(--paper-2); }
+.csv tbody tr:hover > * { background: var(--paper-2); }
+.csv .csv-space td { height: 0; padding: 0; border: 0; background: none; }
+.csv tr > .is-picked, .csv tbody tr:hover > .is-picked { background: var(--red-soft); }
+.csv a { color: var(--red); }
+.csv-cell { display: flex; flex: none; gap: 14px; max-height: 40%; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--paper); }
+.csv-cell-text { flex: 1; min-width: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.csv-cell-close { flex: none; align-self: flex-start; padding: 3px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); font-size: 14px; cursor: pointer; }
+.csv-cell-close:hover { border-color: var(--ink-2); }
+
 /* ---------- Markdown, and code in colours ---------- */
 
 .view .cad-file .code { padding: 0; font-size: 14px; tab-size: 4; white-space: pre; overflow-wrap: normal; }

@@ -18,6 +18,13 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const bracket = { name: 'bracket.FCStd', mimeType: 'application/octet-stream', buffer: await readFile(new URL('./bracket.FCStd', import.meta.url)) };
 
 const SKETCH = '// Turns the motor back and forth.\n#include <Servo.h>\n\nServo motor;\n\nvoid setup() {\n  motor.attach(9);\n}\n\nvoid loop() {\n  motor.write(180);\n  delay(1000);\n  motor.write(0);\n  delay(1000);\n}\n';
+const PARTS = [
+    'Part,Count,Material,Weight (g),Price,Where from',
+    ...[
+        ['Base plate', 1, 'PETG', 18.4, 0.46], ['Spacer', 4, 'PLA', 1.2, 0.03], ['Long spacer', 2, 'PLA', 2.4, 0.06], ['Cover', 1, 'PETG', 9.7, 0.24], ['"Motor, 5 V"', 1, '', 34, 3.2],
+        ['Screw M3 x 10', 8, 'Steel', 0.6, 0.04], ['Screw M3 x 25', 2, 'Steel', 1.1, 0.06], ['Nut M3', 10, 'Steel', 0.4, 0.02], ['Washer M3', 10, 'Steel', 0.1, 0.01], ['Cable', 1, 'Copper', 6.3, 1.15],
+    ].map((cells, k) => [...cells.slice(0, 4), cells[4].toFixed(2), k < 4 ? 'Printed' : `https://example.com/parts/${1040 + k * 7}`].join(',')),
+].join('\n');
 const README = `# Motor mount
 
 Holds a small motor over a **60 mm** base plate. Print the plate flat, with no supports.
@@ -153,6 +160,16 @@ for (const theme of ['light', 'dark']) {
     await page.locator('.cad-files').getByText('spin.ino').click();
     await page.locator('.code .hljs-keyword').first().waitFor();
     await picture(page, theme === 'light' ? 'code' : 'code-dark');
+    await page.context().close();
+}
+for (const theme of ['light', 'dark']) {
+    const page = await visit(theme);
+    await page.setInputFiles('#files', { name: 'motor-mount.zip', mimeType: 'application/zip', buffer: Buffer.from(zipOf({
+        'motor mount/base plate.step': stepBox([60, 40, 6]), 'parts list.csv': new TextEncoder().encode(PARTS), 'readme.md': new TextEncoder().encode(README),
+    })) });
+    await page.locator('.cad-files').getByText('parts list.csv').click();
+    await page.locator('.csv td a').first().waitFor();
+    await picture(page, theme === 'light' ? 'csv' : 'csv-dark');
     await page.context().close();
 }
 // The key files of a bigger project, whose boards and code are only names.

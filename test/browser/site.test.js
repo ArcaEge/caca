@@ -248,6 +248,77 @@ describe('opening files', () => {
         await page.context().close();
     });
 
+    test('a CSV is a table, with its web addresses as links', async () => {
+        const page = await visit();
+        const text = [
+            '\ufeffPart;Count;Where', '"Nut; M3";10;"See https://example.com/nuts_(m3), or ask."', 'Bolt;4;"javascript:window.ran=1"', '<img src=x onerror="window.ran=1">;7;data:text/html,hello',
+            'Washer;1200;"=HYPERLINK(""http://example.com/w"";""Washers"")"', `Plate;1;"${'A long note. '.repeat(40)}\nhttps://example.com/end"`, '',
+        ].join('\r\n');
+        await page.setInputFiles('#files', file('parts.csv', text));
+        const shown = page.locator('.csv');
+        await shown.locator('tbody td a').first().waitFor();
+        assert.deepEqual(await shown.locator('thead th').allTextContents(), ['', 'Part', 'Count', 'Where']);
+        assert.equal(await summary(page), '5 rows · 3 columns');
+        assert.equal(await shown.locator('tbody td:not([colspan])').first().textContent(), 'Nut; M3');
+        assert.equal(await shown.locator('td.is-number').first().evaluate((cell) => getComputedStyle(cell).textAlign), 'right');
+        const links = await shown.locator('a').evaluateAll((all) => all.map((link) => [link.textContent, link.getAttribute('href'), link.target, link.rel]));
+        const how = ['_blank', 'noopener noreferrer nofollow'];
+        assert.deepEqual(links, [['https://example.com/nuts_(m3)', 'https://example.com/nuts_(m3)', ...how], ['http://example.com/w', 'http://example.com/w', ...how]]);
+        assert.equal(await shown.getByText('javascript:window.ran=1', { exact: true }).locator('a').count(), 0);
+        assert.equal(await shown.locator('img').count(), 0);
+
+        // A cell too long for its column is read in full under the table.
+        const cell = page.locator('.csv-cell');
+        assert.equal(await cell.isVisible(), false);
+        await shown.getByText('A long note.').first().click();
+        assert.equal(await cell.locator('a').getAttribute('href'), 'https://example.com/end');
+        await picture(page, 'csv');
+        await cell.getByRole('button', { name: 'Close' }).click();
+        assert.equal(await cell.isVisible(), false);
+        // The row numbers aren't part of what is copied.
+        assert.equal(await page.evaluate(() => { getSelection().selectAllChildren(document.querySelector('.csv tbody')); return /\b5\b/.test(getSelection().toString()); }), false);
+        assert.equal(await page.evaluate(() => window.ran), undefined);
+        assert.deepEqual(page.asked.filter((url) => !url.startsWith(home)), []);
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+
+    test('a long CSV draws only the rows in view, and its header stays', async () => {
+        const page = await visit();
+        const columns = Array.from({ length: 30 }, (_, k) => `Reading ${k + 1}`);
+        const rows = Array.from({ length: 60_000 }, (_, k) => [`row ${k + 1}`, ...columns.map((_, n) => (k * 7 + n) % 1000)].join(','));
+        await page.setInputFiles('#files', file('log.csv', [['Name', ...columns].join(','), ...rows].join('\n')));
+        await page.locator('.csv tbody td').getByText('row 1', { exact: true }).waitFor();
+        assert.equal(await summary(page), '60,000 rows · 31 columns');
+        const drawnRows = () => page.locator('.csv tbody tr[data-at]').count();
+        assert.ok(await drawnRows() < 100, `${await drawnRows()} rows are drawn`);
+        const place = () => page.evaluate(() => {
+            const at = (which) => { const { x, y } = document.querySelector(which).getBoundingClientRect(); return [x, y]; };
+            return { box: at('.csv-scroll'), corner: at('.csv thead .csv-number'), name: at('.csv thead th:nth-child(2)') };
+        });
+        const before = await place();
+        await page.locator('.csv-scroll').evaluate((box) => { box.scrollTop = 28 * 30_000; box.scrollLeft = 300; });
+        await page.locator('.csv tbody td').getByText('row 30001', { exact: true }).waitFor();
+        const after = await place();
+        assert.deepEqual(after.corner, before.corner);
+        assert.equal(after.name[1], before.name[1]);
+        assert.ok(after.name[0] < before.name[0] - 200, 'the columns move sideways');
+        assert.ok(await drawnRows() < 100, `${await drawnRows()} rows are drawn`);
+        // The rows are where their numbers say, right under the header.
+        const gap = await page.evaluate(() => document.querySelector('.csv tr[data-at="30001"]').getBoundingClientRect().top - document.querySelector('.csv thead th').getBoundingClientRect().bottom);
+        await page.locator('.csv-scroll').evaluate((box) => { box.scrollTop = 1e9; });
+        const last = page.locator('.csv tbody td').getByText('row 60000', { exact: true });
+        await last.waitFor();
+        const bottom = await last.boundingBox();
+        assert.ok(bottom.y + bottom.height <= 800, 'the last row is in view');
+        assert.ok(Math.abs(gap) < 2, `row 30001 is ${gap} from the header`);
+        // It is as wide as the page, and no wider.
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await picture(page, 'csv-long');
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
+
     test('a file of no known kind opens if it is text', async () => {
         const text = (words) => new TextEncoder().encode(words);
         const page = await visit();
