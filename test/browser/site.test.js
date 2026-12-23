@@ -714,6 +714,72 @@ describe('the look', () => {
         assert.deepEqual(page.wrong, []);
         await page.context().close();
     });
+    test('a right click on the play button sets how fast it plays, for next time too', async () => {
+        const page = await visit();
+        const open = async () => {
+            await page.setInputFiles('#files', 'test/pictures/bracket.FCStd');
+            await drawn(page);
+            await page.getByRole('button', { name: 'Play the history' }).waitFor();
+        };
+        await open();
+        const play = page.getByRole('button', { name: 'Play the history' });
+        const menu = page.getByRole('menu', { name: 'Play speed' });
+        const speeds = menu.getByRole('menuitemradio');
+        const chosen = () => speeds.evaluateAll((all) => all.filter((one) => one.getAttribute('aria-checked') === 'true').map((one) => one.textContent));
+        await play.click({ button: 'right' });
+        await menu.waitFor();
+        assert.deepEqual(await speeds.allTextContents(), ['0.5×', '1×', '2×', '4×']);
+        assert.deepEqual(await chosen(), ['1×']);
+        // All of it can be seen: nothing cuts it off or covers it.
+        assert.ok(await speeds.evaluateAll((all) => all.every((one) => {
+            const box = one.getBoundingClientRect();
+            return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === one;
+        })), 'the menu is covered');
+        for (const colorScheme of ['dark', 'light']) {
+            await page.emulateMedia({ colorScheme });
+            await page.waitForTimeout(300);
+            await picture(page, `play-speed-${colorScheme}`);
+        }
+        // It hasn't started playing, and Esc or a press elsewhere closes it.
+        await page.keyboard.press('Escape');
+        await menu.waitFor({ state: 'hidden' });
+        await play.click({ button: 'right' });
+        await page.locator('.cad-stage > canvas').click({ position: { x: 400, y: 40 } });
+        await menu.waitFor({ state: 'hidden' });
+        await play.waitFor();
+        // How long it takes from the third step to the sixth.
+        const timed = async () => {
+            await page.locator('.cad-marker').evaluate((marker) => {
+                window.when = {};
+                window.watching?.disconnect();
+                window.watching = new MutationObserver(() => { window.when[marker.getAttribute('aria-valuenow')] ??= performance.now(); });
+                window.watching.observe(marker, { attributeFilter: ['aria-valuenow'] });
+            });
+            await play.click();
+            await page.waitForFunction(() => window.when[6]);
+            await page.getByRole('button', { name: 'Pause' }).click();
+            const took = await page.evaluate(() => window.when[6] - window.when[3]);
+            await page.getByRole('button', { name: 'To the end (End)' }).click();
+            return took;
+        };
+        await timed();
+        const pick = async (keys) => {
+            await play.click({ button: 'right' });
+            for (const key of keys) await page.keyboard.press(key);
+            await menu.waitFor({ state: 'hidden' });
+        };
+        await pick(['ArrowUp', 'Enter']);
+        const slow = await timed();
+        await pick(['ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']);
+        const fast = await timed();
+        assert.ok(slow > fast * 1.5, `${slow} ms at half speed, ${fast} ms at four times`);
+        await page.reload();
+        await open();
+        await play.click({ button: 'right' });
+        assert.deepEqual(await chosen(), ['4×']);
+        assert.deepEqual(page.wrong, []);
+        await page.context().close();
+    });
     test("a history that is asked for step by step doesn't play", async () => {
         // What atlantis's Onshape plugin gives it.
         const page = await viewerPage();

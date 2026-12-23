@@ -12,6 +12,7 @@ import { FUSION } from './programs.js';
 import { progressText } from './progress.js';
 import { cutFace } from './section.js';
 import { shading } from './shade.js';
+import { speedMenu } from './speed.js';
 import { byNumber, describeCurve, grouped, lengthText, plain, vector } from './text.js';
 import { onScreen, themeOf } from './theme.js';
 import { treeEntries } from './tree.js';
@@ -2796,6 +2797,9 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             controls[1].after(player);
             player.addEventListener('click', () => (playing ? stop() : start()));
         }
+        const gone = new AbortController();
+        cleanups.push(() => gone.abort());
+        const speed = player && speedMenu({ opener: player, holder: play, escapes, signal: gone.signal });
         // The strip above the steps, where the marker's head runs: pressed, the
         // marker comes there. It shows where that would be as it is pointed at.
         const rail = el('div', 'cad-track');
@@ -2886,8 +2890,9 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
         const showPlaying = () => {
             if (!player) return;
             player.innerHTML = playing ? icons.play.pause : icons.play.play;
-            player.title = playing ? 'Pause' : 'Play the history';
-            player.setAttribute('aria-label', player.title);
+            const does = playing ? 'Pause' : 'Play the history';
+            player.title = `${does} (right-click for speed)`;
+            player.setAttribute('aria-label', does);
             // Read out where it stops, not every step on the way.
             note.setAttribute('aria-live', playing ? 'off' : 'polite');
         };
@@ -2901,7 +2906,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             showPlaying();
             let next = at === total ? 0 : at + 1;
             while (next <= total) {
-                const [shown] = await Promise.all([go(next, true, 0), new Promise((resolve) => { setTimeout(resolve, pace); })]);
+                const [shown] = await Promise.all([go(next, true, 0), new Promise((resolve) => { setTimeout(resolve, pace / speed()); })]);
                 if (destroyed || playing !== mine) return;
                 if (!shown) break;
                 next = at + 1;

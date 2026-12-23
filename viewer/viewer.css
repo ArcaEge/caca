@@ -399,6 +399,19 @@ html.cad-locked { overflow: hidden; }
     position: absolute;
     left: calc(10 * var(--px));
 }
+/* The play button's, which opens upwards. */
+.cad-root .cad-speed-menu {
+    z-index: 6;
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 4 * var(--px));
+    min-width: calc(84 * var(--px));
+}
+.cad-root .cad-menu-title {
+    padding: calc(3 * var(--px)) calc(12 * var(--px));
+    color: var(--cad-muted);
+    font-size: calc(11.5 * var(--px));
+}
 .cad-root .cad-menu-line { height: 1px; margin: calc(4 * var(--px)) 0; background: var(--cad-line); }
 
 /* Section and overhang analysis panels. */
@@ -637,6 +650,7 @@ html.cad-locked { overflow: hidden; }
 .cad-root .cad-ghost[hidden] { display: none; }
 
 .cad-root .cad-play {
+    position: relative;
     display: inline-flex;
     flex-shrink: 0;
     gap: 1px;
