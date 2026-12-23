@@ -987,7 +987,7 @@ describe('the look', () => {
                 first.bodies = named('Body1', 'Body2');
                 design.components.push({ ...first, name: 'Lid', bodies: named('Lid1', 'Lid2') }, { ...first, name: 'Pin', parent: 1, bodies: named('Pin1') });
                 design.name = 'Box / with a lid';
-                design.timeline = ['One', 'Two', 'Three'].map((name) => ({ name, kind: 'extrude' }));
+                design.timeline = ['One', 'Two', 'Three'].map((name) => ({ name, title: 'Extrude', kind: 'extrude', settings: [], parameters: [] }));
                 const early = { ...body, name: 'Early', of: first.bodies[0] };
                 design.rollback = async (count) => ({ bodies: count ? [{ component: 0, body: early }] : [], replaces: () => true });
                 design.export = async (parts, format, { name, signal, onProgress }) => {
@@ -1049,7 +1049,7 @@ describe('the look', () => {
         await opener.click();
         await menu.getByRole('menuitem', { name: 'STL' }).click();
         assert.match(await note.textContent(), /isn't there yet at this step/);
-        await page.keyboard.press('Escape');
+        await note.locator('button').click();
         assert.equal(await note.isVisible(), false);
 
         // One that takes a while can be stopped, and one that fails says why.
