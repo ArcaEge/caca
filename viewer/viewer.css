@@ -140,6 +140,36 @@ html.cad-locked { overflow: hidden; }
 .cad-root .cad-row:hover { background: var(--cad-hover); }
 .cad-root .cad-row.is-selected { background: var(--cad-pick); box-shadow: inset 2px 0 var(--cad-pick-line); }
 
+/* Several selected, at the foot of the list however far it is scrolled. */
+.cad-root .cad-chosen {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: calc(4 * var(--px));
+    padding: calc(4 * var(--px)) calc(8 * var(--px));
+    border-top: 1px solid var(--cad-line-soft);
+    background: var(--cad-head);
+    white-space: nowrap;
+}
+
+.cad-root .cad-chosen[hidden] { display: none; }
+.cad-root .cad-chosen-count { flex: 1; font-weight: 600; }
+
+.cad-root .cad-chosen-button {
+    padding: calc(2 * var(--px)) calc(8 * var(--px));
+    border: 1px solid var(--cad-line);
+    border-radius: calc(3 * var(--px));
+    background: none;
+    color: var(--cad-ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.cad-root .cad-chosen-button:hover { background: var(--cad-hover); }
+.cad-root .cad-chosen-button:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: 1px; }
+
 .cad-root .cad-row button {
     display: inline-flex;
     align-items: center;

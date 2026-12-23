@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { measure } from '@arcaege/unc';
+import { choices } from './choices.js';
 import { componentSwitch } from './components.js';
 import { button, decorate, el, reicon, relabel, showText } from './dom.js';
 import { iconSet } from './icons.js';
@@ -275,6 +276,9 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         gizmo.setSize(0.8);
         three.add(gizmo);
         const rows = new Map();
+        // What each of those rows shows and hides, and several chosen together.
+        const showing = new Map();
+        let chosen = null;
         const home = new Map();
         const tools = host.querySelector('[data-cad-tools]');
         const modeButtons = [...tools.querySelectorAll('[data-cad-mode]')];
@@ -410,6 +414,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             return true;
         };
         function select(object) {
+            chosen?.clear();
             if (selected) rows.get(selected)?.classList.remove('is-selected');
             if (mechanism === null && design.joints?.length) mechanism = buildMechanism() || false;
             // In an assembly with joints, a part is picked up with its cluster
@@ -1127,6 +1132,16 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         }
         // A component's Bodies folder, which comes after its origin once there
         // is anything to put in it.
+        // What a row shows and hides, for the choice of several. A body that the
+        // timeline has rolled away stays away, and is as asked once it is back.
+        const switchOf = (object, node) => ({
+            get on() { return rolledBodies.has(object) ? rolledBodies.get(object) : object.visible; },
+            show(on) {
+                if (rolledBodies.has(object)) rolledBodies.set(object, on);
+                else object.visible = on;
+                node.sync();
+            },
+        });
         function bodyList(component, group, origin) {
             const bodies = new THREE.Group();
             let folder = null;
@@ -1144,7 +1159,10 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 }
                 const node = setLeaf(entry({ label: name, icon: icons.tree.body, object, onChange: changed, off: !body, offTitle: app.hiddenNote(name),
                     onSelect: object ? () => select(object) : null }));
-                if (object) rows.set(object, node.row);
+                if (object) {
+                    rows.set(object, node.row);
+                    showing.set(node.row, switchOf(object, node));
+                }
                 if (object && properties) {
                     drawn.push({ name, body, object });
                     node.row.append(infoButton(name, () => showProperties({ name, body, object })));
@@ -1188,6 +1206,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 const node = entry({ label: component.label || `${name}:${copies.get(name)}`, icon: icons.tree.component, object: switches[index], onChange: changed,
                     onSelect: () => select(group), open: false });
                 rows.set(group, node.row);
+                showing.set(node.row, switchOf(switches[index], node));
                 // A component inside another sits under it.
                 const holder = component.parent ? componentNodes[component.parent] : null;
                 (holder || root.children).append(node.item);
@@ -1203,6 +1222,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         });
         if (design.loadSketches) lateSketches = sketchesLater(componentGroups[0] || model, root.children);
         host.querySelector('[data-cad-tree]').replaceChildren(tree);
+        chosen = choices({ tree, pane: host.querySelector('[data-cad-tree]').parentElement, rows, showing, selected: () => selected, select, changed, escapes, signal: stop.signal });
         if (design.references.length) {
             host.querySelector('[data-cad-tree]').append(el('p', 'cad-note', `References ${design.references.join(', ')} (not drawn).`));
         }
@@ -2430,7 +2450,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             return true;
         });
 
-        // S, O, E and I, like F, while the pointer is over the viewer.
+        // S, O, E, I and V, like F, while the pointer is over the viewer.
         document.addEventListener('keydown', (event) => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
             if (isTyping(event.target)) return;
@@ -2440,6 +2460,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             else if (key === 'o') setOverhang(!overhang.on);
             else if (key === 'i' && (selected || isolated)) setIsolate(!isolated);
             else if (key === 'e') setExplode(!explode.on);
+            else if (key === 'v') { if (!chosen.toggle()) return; }
             else return;
             // Taken before any keys of the page around the viewer, as F is.
             event.preventDefault();

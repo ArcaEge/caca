@@ -847,6 +847,88 @@ describe('the look', () => {
         assert.deepEqual((await rows('now'))[1], ['Body3', 'true']);
         await page.close();
     });
+    test('several bodies and components are selected, and shown or hidden together', async () => {
+        const page = await viewerPage();
+        await page.evaluate(async (stl) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            const open = async () => {
+                const design = await createUnc().open(new File([new Uint8Array(stl)], 'box.stl'));
+                const [first] = design.components;
+                const [body] = first.bodies;
+                const named = (...names) => names.map((name) => ({ ...body, name, hidden: name === 'Body3' }));
+                first.bodies = named('Body1', 'Body2', 'Body3', 'Body4');
+                design.components.push({ ...first, name: 'Lid', bodies: named('Lid1', 'Lid2') }, { ...first, name: 'Pin', bodies: named('Pin1') });
+                // One more that comes later, as a hidden body does.
+                design.loadHidden = async () => {
+                    await new Promise((go) => { window.arrive = go; });
+                    const found = { ...body, name: 'Body5', hidden: true };
+                    first.bodies.push(found);
+                    return [{ component: 0, body: found }];
+                };
+                first.hidden = design.hiddenBodies = ['Body5'];
+                return design;
+            };
+            mount(document.getElementById('now'), { open });
+        }, [...stlBox([10, 20, 30])]);
+        const name = (label) => page.locator('#now .cad-name', { hasText: new RegExp(`^${label}(:1)?$`) });
+        const bulb = (label) => page.locator('#now .cad-row', { has: name(label) }).locator('.cad-bulb');
+        const chosen = () => page.locator('#now .cad-row.is-selected .cad-name').allTextContents();
+        const on = async (...labels) => (await Promise.all(labels.map((label) => bulb(label).getAttribute('aria-pressed')))).map((is) => is === 'true');
+        const bar = page.locator('#now .cad-chosen');
+        await name('Body1').waitFor();
+
+        // A plain click selects one, as ever, and Shift all up to another.
+        await name('Body1').click();
+        assert.deepEqual(await chosen(), ['Body1']);
+        assert.equal(await bar.isVisible(), false);
+        await name('Body3').click({ modifiers: ['Shift'] });
+        assert.deepEqual(await chosen(), ['Body1', 'Body2', 'Body3']);
+        assert.equal(await bar.locator('.cad-chosen-count').textContent(), '3 selected');
+        // From the same start, the other way about, and over components.
+        await name('Lid').click({ modifiers: ['Shift'] });
+        assert.deepEqual(await chosen(), ['Body1', 'Body2', 'Body3', 'Body4', 'Lid:1']);
+        assert.equal(await page.evaluate(() => String(getSelection())), '');
+        // Ctrl takes one out, and adds one.
+        await name('Body2').click({ modifiers: ['ControlOrMeta'] });
+        await name('Pin').click({ modifiers: ['ControlOrMeta'] });
+        assert.deepEqual(await chosen(), ['Body1', 'Body3', 'Body4', 'Lid:1', 'Pin:1']);
+        await picture(page, 'select-several');
+
+        // The switch of one is the switch of all; they stay selected.
+        await bulb('Body4').click();
+        assert.deepEqual(await on('Body1', 'Body2', 'Body3', 'Body4', 'Lid', 'Pin'), [false, true, false, false, false, false]);
+        assert.equal((await chosen()).length, 5);
+        await bar.getByRole('button', { name: /^Show/ }).click();
+        assert.deepEqual(await on('Body1', 'Body2', 'Body3', 'Body4', 'Lid', 'Pin'), [true, true, true, true, true, true]);
+        await bar.getByRole('button', { name: /^Hide/ }).click();
+        await page.keyboard.press('v');
+        assert.deepEqual(await on('Body1', 'Body3', 'Lid', 'Pin'), [true, true, true, true]);
+        // The switch of one that isn't selected is only its own.
+        await bulb('Body2').click();
+        assert.deepEqual(await on('Body1', 'Body2', 'Body3'), [true, false, true]);
+
+        // One that arrives late can be in a range, and the rest stay as they are.
+        await page.evaluate(() => window.arrive());
+        await bulb('Body5').waitFor({ state: 'attached' });
+        assert.equal((await chosen()).length, 5);
+        await name('Body4').click();
+        assert.deepEqual(await chosen(), ['Body4']);
+        assert.equal(await bar.isVisible(), false);
+        await name('Body5').click({ modifiers: ['Shift'] });
+        assert.deepEqual(await chosen(), ['Body4', 'Body5']);
+        await bar.getByRole('button', { name: /^Show/ }).click();
+        assert.deepEqual(await on('Body4', 'Body5'), [true, true]);
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await chosen(), []);
+        // One alone: V hides it, and shows it again.
+        await name('Body1').click();
+        await page.keyboard.press('v');
+        assert.deepEqual(await on('Body1'), [false]);
+        await page.keyboard.press('v');
+        assert.deepEqual(await on('Body1'), [true]);
+        await page.close();
+    });
     test('the viewer on a phone', async () => {
         const page = await visit(home, { viewport: { width: 390, height: 844 } });
         await page.setInputFiles('#files', file('box.stl', stlBox([10, 20, 30])));

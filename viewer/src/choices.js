@@ -1,0 +1,108 @@
+import { button, el } from './dom.js';
+
+// Choosing several bodies and components in the browser, to show or hide them
+// together. Shift takes everything in view between the last one clicked and
+// this one, and Ctrl (or Cmd) adds one or takes it out. A plain click still
+// selects just the one, which `selected()` gives and `select(object)` sets.
+//
+// `rows` has each object's row and `showing` what a row shows and hides: its
+// { get on, show(on) }. `changed()` is told once when several have changed.
+export function choices({ tree, pane, rows, showing, selected, select, changed, escapes, signal }) {
+    const chosen = new Set();
+    // The row that a range starts at.
+    let from = null;
+    const objectOf = (row) => { for (const [object, one] of rows) if (one === row) return object; return null; };
+
+    const bar = el('div', 'cad-chosen');
+    bar.hidden = true;
+    const count = el('span', 'cad-chosen-count');
+    count.setAttribute('role', 'status');
+    const act = (label, title, on) => {
+        const one = button('cad-chosen-button', '', title);
+        one.textContent = label;
+        one.addEventListener('click', () => showAll(on));
+        return one;
+    };
+    bar.append(count, act('Show', 'Show the selected (V)', true), act('Hide', 'Hide the selected (V)', false));
+    pane.append(bar);
+
+    function mark(next) {
+        for (const row of chosen) if (!next.includes(row)) row.classList.remove('is-selected');
+        chosen.clear();
+        for (const row of next) { chosen.add(row); row.classList.add('is-selected'); }
+        bar.hidden = !chosen.size;
+        count.textContent = `${chosen.size} selected`;
+    }
+
+    // Several, or one that is hidden, are chosen here; one that is shown is
+    // selected as a click on it would.
+    function choose(next) {
+        const only = next.length === 1 && showing.get(next[0]).on ? objectOf(next[0]) : null;
+        select(only);
+        mark(only ? [] : next);
+    }
+
+    const current = () => (chosen.size ? [...chosen] : [rows.get(selected())].filter(Boolean));
+
+    function showAll(on) {
+        const all = current();
+        if (!all.length) return;
+        // One that is hidden is no longer selected, so it is kept here for
+        // showing it again.
+        for (const row of all) showing.get(row).show(on);
+        changed();
+        mark(all);
+    }
+
+    tree.addEventListener('click', (event) => {
+        const row = event.target.closest('.cad-row');
+        if (!showing.has(row)) return;
+        const pressed = event.target.closest('button');
+        if (pressed) {
+            // The switch of one of several is the switch of them all.
+            if (!pressed.classList.contains('cad-bulb') || chosen.size < 2 || !chosen.has(row)) return;
+            event.stopPropagation();
+            showAll(!showing.get(row).on);
+            return;
+        }
+        if (event.shiftKey) {
+            const start = from?.isConnected && from.offsetParent ? from : current()[0] || row;
+            const inView = [...tree.querySelectorAll('.cad-row')].filter((one) => showing.has(one) && one.offsetParent);
+            const [a, b] = [inView.indexOf(start), inView.indexOf(row)].sort((x, y) => x - y);
+            const range = inView.slice(Math.max(a, 0), b + 1);
+            from = start;
+            choose(event.ctrlKey || event.metaKey ? [...new Set([...current(), ...range])] : range);
+        } else if (event.ctrlKey || event.metaKey) {
+            const now = current();
+            from = row;
+            choose(now.includes(row) ? now.filter((one) => one !== row) : [...now, row]);
+        } else {
+            from = row;
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+    }, { capture: true, signal });
+    // Shift would select the text between, too.
+    tree.addEventListener('mousedown', (event) => {
+        if (event.shiftKey && showing.has(event.target.closest('.cad-row'))) event.preventDefault();
+    }, { signal });
+
+    escapes.push(() => {
+        if (!chosen.size) return false;
+        mark([]);
+        return true;
+    });
+
+    return {
+        // Something else was selected.
+        clear: () => { if (chosen.size) mark([]); },
+        // Hides what is selected, or shows it if none of it is shown. Whether
+        // there was anything.
+        toggle() {
+            const all = current();
+            if (all.length) showAll(!all.some((row) => showing.get(row).on));
+            return all.length > 0;
+        },
+    };
+}
