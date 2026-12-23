@@ -2,3 +2,6 @@ node_modules/
 dist/
 *.log
 test-results/
+# Built from boards/ by `npm run boards`.
+viewer/src/boards/reader.js
+viewer/src/boards/reader.licences.txt

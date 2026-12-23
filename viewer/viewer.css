@@ -1058,6 +1058,149 @@ html.cad-locked { overflow: hidden; }
     background: var(--cad-panel-solid);
 }
 
+/* ---------- Circuit boards (boards/) ---------- */
+
+/* A drawing over the whole stage, with its lists and panels over it. The views of
+   one design (board, 3D, schematic) are all kept, and one shows. */
+.cad-root .cad-board-pane { position: absolute; inset: 0; }
+.cad-root .cad-board-pane[hidden],
+.cad-root .cad-board-tools[hidden],
+.cad-root .cad-bom[hidden] { display: none; }
+.cad-root .cad-stage .cad-board-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.cad-root .cad-stage .cad-board-canvas.is-dragging { cursor: grabbing; }
+.cad-root .cad-stage .cad-board-canvas.is-measuring { cursor: crosshair; }
+.cad-root .cad-status.is-wide { padding-left: calc(20 * var(--px)); }
+/* (There is no view cube to keep clear of.) */
+.cad-root .cad-board .cad-panels { top: calc(76 * var(--px)); }
+
+.cad-root .cad-board-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(4 * var(--px)); }
+.cad-root .cad-board-pair { display: inline-flex; }
+.cad-root .cad-board-pair:empty { display: none; }
+.cad-root .cad-board-pair .cad-tool { border-radius: 0; }
+.cad-root .cad-board-pair .cad-tool + .cad-tool { margin-left: -1px; }
+.cad-root .cad-board-pair .cad-tool:first-child { border-radius: 4px 0 0 4px; }
+.cad-root .cad-board-pair .cad-tool:last-child { border-radius: 0 4px 4px 0; }
+.cad-root .cad-board-pair .cad-tool[aria-pressed="true"],
+.cad-root .cad-board-pair .cad-tool:hover { position: relative; z-index: 1; }
+@container cad-stage (max-width: 780px) {
+    .cad-root .cad-board-tools .cad-tool:has(.cad-icon) .cad-label,
+    .cad-root .cad-board-tools .cad-tool kbd { display: none; }
+}
+
+/* The list at the side: tabs over layers, parts and nets. */
+.cad-root .cad-board-side { display: flex; flex-direction: column; overflow: hidden; }
+.cad-root .cad-board-title { flex: none; cursor: default; }
+.cad-root .cad-board-title::before { content: none; }
+.cad-root .cad-board-tabbed { display: flex; flex-direction: column; min-height: 0; }
+.cad-root .cad-board-tabs { display: flex; flex: none; border-bottom: 1px solid var(--cad-line-soft); }
+.cad-root .cad-board-tabs[hidden] { display: none; }
+.cad-root .cad-board-tab {
+    flex: 1;
+    padding: calc(5 * var(--px)) calc(4 * var(--px));
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--cad-ink-2);
+    font: inherit;
+    cursor: pointer;
+}
+.cad-root .cad-board-tab:hover { background: var(--cad-hover); }
+.cad-root .cad-board-tab[aria-selected="true"] { border-bottom-color: var(--cad-pick-line); color: var(--cad-ink); font-weight: 600; }
+.cad-root .cad-board-tab-body { min-height: 0; padding: calc(3 * var(--px)) 0; overflow-y: auto; overscroll-behavior: contain; }
+.cad-root .cad-board-tab-body[hidden] { display: none; }
+.cad-root .cad-board-search {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    box-sizing: border-box;
+    width: calc(100% - 12 * var(--px));
+    margin: calc(3 * var(--px)) calc(6 * var(--px)) calc(5 * var(--px));
+    padding: calc(4 * var(--px)) calc(7 * var(--px));
+    border: 1px solid var(--cad-line);
+    border-radius: 3px;
+    background: var(--cad-panel-solid);
+    color: var(--cad-ink);
+    font: inherit;
+}
+.cad-root .cad-board-search::placeholder { color: var(--cad-ink-3); opacity: 1; }
+@media (pointer: coarse) { .cad-root .cad-board-search { font-size: 16px; } }
+
+/* A row that is a button from end to end, or a part of one that is. */
+.cad-root button.cad-board-row {
+    width: 100%;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.cad-root .cad-board-row { gap: calc(8 * var(--px)); padding-left: calc((8 + 14 * var(--depth, 0)) * var(--px)); }
+.cad-root .cad-board-row .cad-name { flex: 0 1 auto; min-width: calc(24 * var(--px)); }
+.cad-root .cad-board-row .cad-count { flex: 1; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+.cad-root button.cad-board-row:hover { background: var(--cad-hover); }
+.cad-root button.cad-board-row.is-selected { background: var(--cad-pick); }
+.cad-root .cad-board-layer { padding-left: calc(6 * var(--px)); }
+.cad-root .cad-board-layer .cad-swatch { flex: none; margin: 0 calc(4 * var(--px)); }
+.cad-root .cad-node.is-off .cad-swatch { opacity: 0.35; }
+.cad-root .cad-row button.cad-board-only {
+    flex: 1;
+    justify-content: flex-start;
+    width: auto;
+    height: 100%;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+.cad-root button.cad-board-row:focus-visible,
+.cad-root .cad-board-tab:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: -2px; }
+
+/* What is selected. */
+.cad-root .cad-board-facts .cad-param { grid-template-columns: minmax(calc(64 * var(--px)), auto) minmax(0, 1fr); align-items: baseline; }
+.cad-root .cad-board-facts .cad-param dd { display: block; overflow-wrap: anywhere; text-align: right; }
+.cad-root .cad-board-facts a { color: var(--cad-pick-line); }
+.cad-root .cad-dialog .cad-board-row { margin: 0 calc(-10 * var(--px)); padding: 0 calc(10 * var(--px)); }
+.cad-root .cad-dialog button.cad-board-row { width: calc(100% + 20 * var(--px)); }
+.cad-root .cad-board-heading { margin: calc(8 * var(--px)) 0 calc(2 * var(--px)); font-weight: 600; color: var(--cad-ink-2); }
+
+/* The 3D view's colours. */
+.cad-root .cad-board-choices { padding: calc(8 * var(--px)) calc(8 * var(--px)) 0; }
+.cad-root .cad-board-choice > span { display: block; margin-bottom: calc(3 * var(--px)); color: var(--cad-ink-2); }
+
+/* An interactive BOM's parts, in a table under the board. */
+.cad-root .cad-bom {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    height: calc(200 * var(--px));
+    max-height: 42%;
+    min-height: calc(120 * var(--px));
+    border-top: 1px solid var(--cad-line);
+    background: var(--cad-panel-solid);
+    font-size: calc(12 * var(--px));
+}
+.cad-root .cad-bom .cad-board-search { flex: none; width: calc(230 * var(--px)); max-width: calc(100% - 12 * var(--px)); }
+.cad-root .cad-bom-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.cad-root .cad-bom-table { width: 100%; border-collapse: collapse; }
+.cad-root .cad-bom-table th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--cad-head);
+    color: var(--cad-ink-2);
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+.cad-root .cad-bom-table th,
+.cad-root .cad-bom-table td { padding: calc(4 * var(--px)) calc(10 * var(--px)); border-bottom: 1px solid var(--cad-line-soft); vertical-align: top; }
+.cad-root .cad-bom-table td { overflow-wrap: anywhere; }
+.cad-root .cad-bom-table .cad-bom-number { font-variant-numeric: tabular-nums; }
+.cad-root .cad-bom-table tbody tr { cursor: pointer; }
+.cad-root .cad-bom-table tbody tr:hover { background: var(--cad-hover); }
+.cad-root .cad-bom-table tbody tr.is-selected { background: var(--cad-pick); }
+.cad-root .cad-bom-pick { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cad-root .cad-bom-pick:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: 2px; }
 
 /* Work under way: a line or button whose text ends in an ellipsis turns
    a small ring beside it (showText in dom.js). */

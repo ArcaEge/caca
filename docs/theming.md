@@ -36,6 +36,21 @@ The 3D view takes hex or `rgb()`:
 | `--cad-3d-grid`, `--cad-3d-grid-major` | the ground grid |
 | `--cad-3d-cube`, `--cad-3d-cube-rim`, `--cad-3d-cube-edge`, `--cad-3d-cube-text`, `--cad-3d-hover` | the view cube, and the part of it under the pointer |
 
+Circuit boards and schematics take any CSS colour:
+
+| Variable | Colours |
+| --- | --- |
+| `--cad-board-backdrop` | behind a board, and its holes |
+| `--cad-board-top`, `--cad-board-bottom`, `--cad-board-inner-1` to `-8` | copper |
+| `--cad-board-top-silk`, `-mask`, `-paste`, and the same with `bottom` | silkscreen, solder mask, paste |
+| `--cad-board-outline`, `--cad-board-drawing` | the board's edge, every other layer |
+| `--cad-board-picked`, `--cad-board-measured` | what is selected, the measuring line |
+| `--cad-sheet-paper`, `--cad-sheet-desk` | a schematic's paper, and what is around it |
+| `--cad-sheet-wire`, `-bus`, `-label`, `-symbol`, `-symbol-fill`, `-name`, `-field`, `-number`, `-sheet`, `-note`, `-frame` | what KiCad gives a colour each |
+| `--cad-sheet-picked` | the selected net or symbol, and the measuring line |
+
+The board in 3D sits on `--cad-backdrop`.
+
 The font is the page's.
 
 ### Icons

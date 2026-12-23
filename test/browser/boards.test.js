@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { after, before, describe, test } from 'node:test';
+import { chromium } from 'playwright';
+import { createServer } from '../../server/server.js';
+import { gerbers, ibomPage, kicadProject, oldSchematic } from '../boards.js';
+import { zipOf } from '../files.js';
+
+// Circuit boards in a real browser: KiCad projects, Gerbers and interactive BOMs,
+// all made up by ../boards.js. Pictures of them go in test-results/.
+
+const PICTURES = 'test-results';
+let browser;
+let server;
+let home;
+before(async () => {
+    await mkdir(PICTURES, { recursive: true });
+    server = await createServer({ proxy: null });
+    await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    home = `http://127.0.0.1:${server.address().port}/`;
+    browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+});
+after(async () => {
+    await browser?.close();
+    server?.closeAllConnections();
+    server?.close();
+});
+
+const file = (name, text) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(text) });
+const zip = (name, files) => file(name, zipOf(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, new TextEncoder().encode(text)]))));
+const picture = (page, name) => page.screenshot({ path: `${PICTURES}/${name}.png` });
+const summary = (page) => page.locator('.cad-file-summary').textContent();
+const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
+const panel = (page) => page.getByRole('dialog', { name: 'Selected' }).filter({ visible: true });
+
+// Until the view that shows has been drawn, and its picture has settled.
+async function drawn(page) {
+    await page.locator('.cad-board-pane:not([hidden]) canvas').waitFor({ timeout: 60_000 });
+    await page.locator('.cad-board .cad-status').waitFor({ state: 'hidden' });
+    await page.waitForTimeout(700);
+}
+async function visit(files, options = {}) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+    const page = await context.newPage();
+    page.away = [];
+    page.wrong = [];
+    page.on('request', (request) => { if (/^https?:/.test(request.url()) && !request.url().startsWith(home)) page.away.push(request.url()); });
+    page.on('pageerror', (error) => page.wrong.push(String(error)));
+    page.on('console', (message) => { if (message.type() === 'error') page.wrong.push(message.text()); });
+    await page.goto(home);
+    await page.setInputFiles('#files', files);
+    await drawn(page);
+    return page;
+}
+async function done(page) {
+    assert.deepEqual(page.away, []);
+    assert.deepEqual(page.wrong, []);
+    await page.context().close();
+}
+// How many colours the canvas that shows has, sampled: an empty one has one.
+const coloursIn = (page) => page.locator('.cad-board-pane:not([hidden]) canvas').evaluate((canvas) => {
+    const small = Object.assign(document.createElement('canvas'), { width: 300, height: 200 }).getContext('2d');
+    small.drawImage(canvas, 0, 0, 300, 200);
+    return new Set(new Uint32Array(small.getImageData(0, 0, 300, 200).data.buffer)).size;
+});
+
+describe('circuit boards', () => {
+    test('a KiCad project: its board, a net, 3D and schematic', async () => {
+        for (const colorScheme of ['light', 'dark']) {
+            const page = await visit(zip('blinky.zip', kicadProject()), { colorScheme });
+            assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').first().textContent(), 'blinky.kicad_pcb');
+            assert.match(await summary(page), /2 copper layers · 20 parts · 50 × 30 mm/);
+            assert.ok(await coloursIn(page) > 20);
+            await picture(page, `board-${colorScheme}`);
+            await page.getByRole('tab', { name: 'Nets' }).click();
+            await page.locator('.cad-board-row', { hasText: 'BTN' }).click();
+            assert.match(await panel(page).textContent(), /J2.*SW1.*U1/s);
+            await picture(page, `board-net-${colorScheme}`);
+            await press(page, 'Schematic');
+            await drawn(page);
+            assert.ok(await coloursIn(page) > 10);
+            await picture(page, `schematic-${colorScheme}`);
+            await press(page, '3D');
+            await drawn(page);
+            await page.waitForTimeout(800);
+            await picture(page, `board-3d-${colorScheme}`);
+            await done(page);
+        }
+    });
+
+    test('Gerbers in a zip stack up, and copper says what it joins', async () => {
+        const page = await visit(zip('gerbers.zip', gerbers()));
+        assert.equal(await page.locator('.cad-board-layer').count(), 8);
+        await picture(page, 'gerbers');
+        await press(page, 'Bottom');
+        const box = await page.locator('.cad-board-canvas').boundingBox();
+        await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.55);
+        await page.getByText(/other shapes? on/).waitFor({ timeout: 20_000 });
+        await picture(page, 'gerbers-joined');
+        await page.keyboard.press('Escape');
+        assert.equal(await panel(page).count(), 0);
+        await done(page);
+    });
+
+    test('one Gerber by itself, and an old schematic', async () => {
+        const [path, text] = Object.entries(gerbers()).find(([name]) => /F_Cu/.test(name));
+        const one = await visit(file(path.split('/').pop(), text));
+        assert.equal(await one.locator('.cad-board-layer').count(), 1);
+        await done(one);
+        const old = await visit(zip('old.zip', oldSchematic()));
+        await picture(old, 'schematic-old');
+        await done(old);
+    });
+
+    test('an interactive BOM is read and not run', async () => {
+        const page = await visit(file('ibom.html', ibomPage()));
+        assert.equal(await page.evaluate(() => window.ibomRan), undefined);
+        assert.equal(page.frames().length, 1);
+        assert.equal(await page.locator('.cad-bom-table tbody tr').count(), 10);
+        await page.locator('.cad-bom-table tbody tr', { hasText: 'D1' }).click();
+        await page.waitForTimeout(300);
+        await picture(page, 'ibom');
+        // And the other way: a part on the board finds its line.
+        await page.getByRole('tab', { name: 'Parts' }).click();
+        await page.locator('.cad-board-row', { hasText: 'U1' }).click();
+        assert.match(await page.locator('.cad-bom-table tr.is-selected').textContent(), /U1/);
+        await done(page);
+    });
+
+    test('on a phone, and following a change of theme', async () => {
+        const page = await visit(zip('blinky.zip', kicadProject()), { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+        await picture(page, 'board-phone');
+        await press(page, 'Schematic');
+        await drawn(page);
+        const corner = () => page.locator('.cad-board-pane:not([hidden]) canvas').evaluate((canvas) => [...canvas.getContext('2d').getImageData(3, 3, 1, 1).data].join());
+        const light = await corner();
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.waitForTimeout(500);
+        assert.notEqual(await corner(), light);
+        await done(page);
+    });
+});

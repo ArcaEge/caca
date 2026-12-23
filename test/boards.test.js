@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { connect } from '../viewer/src/boards/connect.js';
+import { boardFiles, boardOf, BOARD_KINDS, isBoardFile } from '../viewer/src/boards/files.js';
+import { readGerber, readIbom, readKiCad } from '../viewer/src/boards/reader.js';
+import { gerbers, ibomPage, kicadProject, oldSchematic, oneSheet } from './boards.js';
+
+const bytesOf = (text) => new TextEncoder().encode(text);
+const entriesOf = (files) => Object.entries(files).map(([path, text]) => ({ path, name: path.split('/').pop(), size: text.length, encrypted: false, bytes: async () => bytesOf(text) }));
+const given = (files) => Object.entries(files).map(([path, text]) => ({ name: path.split('/').pop(), bytes: bytesOf(text) }));
+const together = async (files, name) => {
+    const entries = entriesOf(files);
+    const entry = entries.find((one) => one.name === name);
+    return boardFiles(entry, entries, BOARD_KINDS[/\.[^.]+$/.exec(name)[0]], (one) => one.bytes());
+};
+const near = (a, b, by = 0.06) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+const names = (list) => list.map(({ name }) => name).sort();
+const copper = ({ layers, items }) => items.filter((item) => layers[item.layer].kind === 'copper');
+
+describe('a KiCad project', () => {
+    it('gives its board: layers, parts, nets and size', async () => {
+        const { board, schematic } = await readKiCad(await together(kicadProject(), 'blinky.kicad_pcb'));
+        assert.deepEqual(board.layers.filter(({ kind }) => kind === 'copper').map(({ name }) => name), ['F.Cu', 'B.Cu']);
+        assert.equal(board.parts.length, 20);
+        assert.deepEqual([board.parts.find(({ ref }) => ref === 'U1').value, board.parts.find(({ ref }) => ref === 'C3').side], ['CH32V003J4M6', 'bottom']);
+        assert.ok(board.nets.includes('VBUS') && board.nets.includes('GND'));
+        near(board.bounds.maxX - board.bounds.minX, 50, 0.2);
+        near(board.bounds.maxY - board.bounds.minY, 30, 0.2);
+        assert.deepEqual(board.notes, []);
+        assert.deepEqual(schematic.sheets.map(({ parent }) => parent), [-1, 0]);
+    });
+
+    it('is joined up by its copper as its nets say', async () => {
+        const { board } = await readKiCad(await together(kicadProject(), 'blinky.kicad_pcb'));
+        const { group } = connect(board);
+        const nets = new Map();
+        board.items.forEach((item, k) => {
+            if (board.layers[item.layer].kind !== 'copper' || item.net === undefined || group[k] < 0) return;
+            nets.set(group[k], new Set([...(nets.get(group[k]) ?? []), item.net]));
+        });
+        assert.ok(nets.size > 10);
+        for (const found of nets.values()) assert.equal(found.size, 1);
+    });
+
+    it('follows a net from sheet to sheet', async () => {
+        const { schematic: { sheets, nets } } = await readKiCad(await together(kicadProject(), 'blinky.kicad_sch'));
+        const net = nets.indexOf('+3V3');
+        assert.deepEqual(sheets.map((sheet) => sheet.pins.some((pin) => pin.net === net)), [true, true]);
+    });
+
+    it('opens from any of its files, with only the files it is made of', async () => {
+        const files = { ...kicadProject(), 'blinky/notes.md': 'x', 'other/other.kicad_sch': oneSheet() };
+        const all = ['blinky.kicad_pcb', 'blinky.kicad_pro', 'blinky.kicad_sch', 'power.kicad_sch'];
+        for (const name of all.slice(0, 3)) assert.deepEqual(names(await together(files, name)), all);
+        assert.deepEqual(names(await together(files, 'other.kicad_sch')), ['other.kicad_sch']);
+    });
+
+    it('can be from before KiCad 6', async () => {
+        const files = await together(oldSchematic(), 'old.sch');
+        assert.deepEqual(names(files), ['old-cache.lib', 'old.sch']);
+        const { schematic } = await readKiCad(files);
+        assert.deepEqual(schematic.sheets[0].symbols.map(({ ref }) => ref).filter((ref) => !ref.startsWith('#')).sort(), ['D1', 'R1']);
+    });
+
+    it('says so when it is damaged', async () => {
+        await assert.rejects(readKiCad([{ name: 'a.kicad_pcb', bytes: bytesOf('(kicad_pcb') }]));
+        await assert.rejects(readKiCad([{ name: 'a.kicad_pcb', bytes: bytesOf('nothing like it') }]));
+    });
+});
+
+describe('Gerber files', () => {
+    it('stack up as layers with their holes', async () => {
+        const files = gerbers();
+        const { board } = await readGerber(given(files));
+        assert.deepEqual(board.layers.map(({ name }) => name).sort(), ['B.Cu', 'B.Mask', 'B.SilkS', 'Edge.Cuts', 'F.Cu', 'F.Mask', 'F.Paste', 'F.SilkS']);
+        const made = (await readKiCad(await together(kicadProject(), 'blinky.kicad_pcb'))).board;
+        assert.equal(board.holes.length, made.holes.length);
+        near(board.bounds.maxX - board.bounds.minX, 50, 0.2);
+        assert.deepEqual(board.notes, []);
+    });
+
+    it('open with the rest of their own set, and no other', async () => {
+        const [first] = Object.entries(gerbers()).filter(([path]) => /F_Cu/.test(path));
+        const own = Object.fromEntries(Object.entries(gerbers()).map(([path, text]) => [`a/${path}`, text]));
+        const other = Object.fromEntries(Object.entries(gerbers()).map(([path, text]) => [`b/${path.replace('blinky', 'other')}`, text]));
+        assert.equal((await together({ ...own, ...other }, first[0].split('/').pop())).length, Object.keys(own).length);
+    });
+
+    it('clear what they say is clear, and repeat what they say to repeat', async () => {
+        const layer = (body) => `%FSLAX26Y26*%\n%MOMM*%\n%ADD10C,1.0*%\nD10*\n${body}\nM02*\n`;
+        const read = async (body) => (await readGerber([{ name: 'a.gtl', bytes: bytesOf(layer(body)) }])).board;
+        const [plain, repeated] = [await read('X0Y0D03*'), await read('%SRX3Y2I5.0J4.0*%\nX0Y0D03*\n%SR*%')];
+        assert.equal(copper(plain).length, 1);
+        assert.equal(copper(repeated).length, 6);
+        near(repeated.bounds.maxX - repeated.bounds.minX, 11);
+        // What is cleared off the right of it is gone from there.
+        const cleared = await read('X0Y0D03*\n%LPC*%\nX600000Y0D03*');
+        near(cleared.bounds.maxX - cleared.bounds.minX, 0.8, 0.05);
+    });
+});
+
+describe('an interactive BOM', () => {
+    const read = (text) => readIbom([{ name: 'ibom.html', bytes: bytesOf(text) }]);
+
+    it('gives its board and its table, and never runs', async () => {
+        const { board, bom } = await read(ibomPage());
+        assert.equal(globalThis.ibomRan, undefined);
+        assert.equal(board.parts.length, 20);
+        assert.deepEqual(bom.columns, ['Value', 'Footprint']);
+        const leds = bom.rows.find(({ values }) => values[0] === 'Green');
+        assert.deepEqual(leds.ids.map((id) => board.parts[id].ref), ['D1', 'D2', 'D3', 'D4']);
+        assert.deepEqual([bom.left, bom.leftLabel, bom.about.revision], [['H1', 'H2'], 'Not in BOM', 'A']);
+    });
+
+    it('is told from any other page', () => {
+        const kind = BOARD_KINDS['.html'];
+        assert.equal(isBoardFile(kind, bytesOf(ibomPage())), true);
+        assert.equal(isBoardFile(kind, bytesOf('<!doctype html><title>ibom</title><p>Moved</p>')), false);
+    });
+
+    it('says so when it is cut short', async () => {
+        await assert.rejects(read(ibomPage().slice(0, 9000)), /cut short|damaged/);
+    });
+});
+
+describe('which files are boards', () => {
+    it('looks inside where the ending is shared', () => {
+        assert.equal(isBoardFile(BOARD_KINDS['.sch'], bytesOf('<?xml version="1.0"?><eagle/>')), false);
+        assert.equal(isBoardFile(BOARD_KINDS['.sch'], bytesOf(oldSchematic()['old.sch'])), true);
+        for (const text of Object.values(gerbers())) assert.equal(isBoardFile(BOARD_KINDS['.gbr'], bytesOf(text)), true);
+        assert.equal(isBoardFile(BOARD_KINDS['.art'], bytesOf('A picture made of letters\n')), false);
+    });
+
+    it('picks out the one the files are for', () => {
+        const of = (files) => boardOf(entriesOf(files))?.name ?? null;
+        assert.equal(of(kicadProject()), 'blinky.kicad_pcb');
+        assert.match(of(gerbers()), /F_Cu/);
+        assert.equal(of({ ...kicadProject(), ...gerbers(), 'ibom.html': ibomPage() }), 'blinky.kicad_pcb');
+        assert.equal(of({ 'docs/ibom.html': ibomPage(), 'index.html': '<p>' }), 'ibom.html');
+        assert.equal(of({ 'a/a.kicad_pcb': '', 'b/b.kicad_pcb': '' }), null);
+        assert.equal(of({ 'readme.md': '' }), null);
+    });
+});

@@ -1,6 +1,7 @@
 // The CAD viewer caca and atlantis share. docs/using-the-viewer.md explains
 // how a page uses it.
 
+export { boardOf } from './boards/files.js';
 export { showText } from './dom.js';
 export { canPreview, isText, mountFiles, previewEntry, sizeText } from './files.js';
 export { FREECAD, FUSION, KINDS, kindOf, SOLIDWORKS } from './programs.js';

@@ -123,4 +123,19 @@
     --cad-3d-cube-rim: var(--cube-rim);
     --cad-3d-cube-edge: var(--ink-3);
     --cad-3d-cube-text: #22332c;
+    /* A schematic is on paper: in KiCad's own colours in the light theme. */
+    --cad-sheet-paper: light-dark(#ffffff, #1b242c);
+    --cad-sheet-desk: light-dark(#d3ddd8, #2b3742);
+    --cad-sheet-wire: light-dark(#009600, #62c370);
+    --cad-sheet-bus: light-dark(#000084, #8aa4ff);
+    --cad-sheet-label: light-dark(#0f0f0f, #e8ebee);
+    --cad-sheet-symbol: light-dark(#840000, #e58d7d);
+    --cad-sheet-symbol-fill: light-dark(#ffffc2, #2f2f2c);
+    --cad-sheet-name: light-dark(#006464, #62c6c6);
+    --cad-sheet-field: light-dark(#840084, #c993e2);
+    --cad-sheet-number: light-dark(#a90000, #d98374);
+    --cad-sheet-sheet: light-dark(#725600, #d2b45c);
+    --cad-sheet-note: light-dark(#0000c2, #93abff);
+    --cad-sheet-frame: light-dark(#6b7d74, #6e7a84);
+    --cad-sheet-picked: var(--red);
 }

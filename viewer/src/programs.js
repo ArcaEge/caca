@@ -1,3 +1,5 @@
+import { BOARD_KINDS } from './boards/files.js';
+
 // What the viewer says about each kind of file, by the program it comes from:
 //
 //   name         the program
@@ -76,9 +78,9 @@ const noSound = (name) => ({ label: 'Audio', cannot: `Browsers can't play ${name
 const noFilm = (name) => ({ label: 'Video', cannot: `Browsers can't play ${name}. Convert it to MP4 to play it here.` });
 
 // How each kind of file is previewed, by its ending: `app` for a design,
-// `text`, `media` (a sound's or a video's type) or `picture` (a photo's type,
-// or for the picture inside a file, 'saved' for a SolidWorks drawing's and
-// 'krita'). `cannot` says why there is no preview. A design's label is unc's.
+// `board` for a circuit board, `text`, `media` (a sound's or a video's type) or
+// `picture` (a photo's type, or for the picture inside a file, 'saved' for a
+// SolidWorks drawing's and 'krita'). `cannot` says why there is no preview. A design's label is unc's.
 export const KINDS = {
     '.f3d': { app: FUSION },
     '.f3z': { app: FUSION },
@@ -132,7 +134,6 @@ export const KINDS = {
     '.ini': text('INI'),
     '.cfg': text('Settings'),
     '.xml': text('XML'),
-    '.html': text('HTML'),
     '.css': text('CSS'),
     '.png': photo('image/png'),
     '.jpg': photo('image/jpeg'),
@@ -172,6 +173,8 @@ export const KINDS = {
     '.flv': noFilm('FLV'),
     '.mpg': noFilm('MPG'),
     '.mpeg': noFilm('MPEG'),
+    // Circuit boards, drawn by boards/.
+    ...BOARD_KINDS,
 };
 
 const ending = (name) => (String(name).match(/\.[^./]+$/)?.[0] || '').toLowerCase();

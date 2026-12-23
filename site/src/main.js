@@ -2,7 +2,7 @@ import './style.css';
 import { createUnc } from '@arcaege/unc';
 import { resizable } from './file-list.js';
 import { renderText } from './text.js';
-import { canPreview, isText, kindOf, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
+import { boardOf, canPreview, isText, kindOf, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
 import { fetchRepo } from './fetch-repo.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
@@ -96,13 +96,14 @@ async function anyText(entries) {
     return false;
 }
 
-// What to show of a repo straight away: the design it is for, or its readme. One
-// with several assemblies, or an assembly beside another program's designs, is a
-// library, and isn't for any of them.
+// What to show of a repo straight away: the design it is for, or with none its
+// circuit board, or its readme. One with several assemblies, or an assembly beside
+// another program's designs, is a library, and isn't for any of them.
 function firstOf({ entries, suggested }) {
     const rival = ({ format }) => format && (format.tier === suggested.format.tier || (format.tier === 'native' && format.id !== suggested.format.id));
     const alone = suggested && !entries.some((entry) => entry !== suggested && rival(entry));
-    return alone ? suggested : entries.find((entry) => /^readme(\.(md|markdown|txt))?$/i.test(entry.path)) ?? null;
+    const board = suggested ? null : boardOf(entries);
+    return alone ? suggested : board ?? entries.find((entry) => /^readme(\.(md|markdown|txt))?$/i.test(entry.path)) ?? null;
 }
 
 // `repo` is what fetchRepo says of the files, for a repo's.

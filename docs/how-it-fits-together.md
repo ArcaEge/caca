@@ -21,9 +21,24 @@ Each part knows only the one above it. atlantis uses `viewer/` with its own page
 - `krita.js`: the picture Krita saves inside a `.kra`. Its layers aren't read
 - `programs.js`: what the viewer says about each kind of file, and which kinds there are
 - `markup.js`, `icons.js`, `theme.js`, `light.js`, `shade.js`, `section.js`: its parts, icons, 3D colours, lighting, the darkening of corners and the face a section leaves
+- `boards/`: circuit boards, see below. Loaded when one is opened
 - `objects.js`, `tree.js`, `text.js`, `dom.js`, `progress.js`: what those are built with
 
-It has no build step. A page can serve `viewer/src` as it is with an import map, which is what atlantis does.
+A page can serve `viewer/src` as it is with an import map, which is what atlantis does.
+
+## Circuit boards
+
+unc doesn't read these. The top-level `boards/` does, with code from Hack Club's [fart](https://github.com/hackclub/fart) and what that borrowed: KiCanvas for KiCad's files and tracespace for Gerber's. Vite builds it into one file, `viewer/src/boards/reader.js`. That file is not committed: `npm run boards` makes it, and `dev`, `build`, `test` and `npm pack` do so first. `boards/NOTICES.md` says what is whose, and the licences travel beside the built file.
+
+Every kind of file becomes the shapes that `boards/model.ts` describes, in millimetres with y down. In `viewer/src/boards/`:
+
+- `files.js`: which files are boards, and which go together: a KiCad project's sheets, or one board's Gerbers out of several
+- `worker.js`: reads them off the page, and works out what copper joins what
+- `index.js`: the viewer, with `board.js` (the layers), `solid.js` (3D), `sheet.js` (the schematic) and `bom.js` (an interactive BOM's table)
+- `render.js`, `compile.js`, `space.js`, `pick.js`: drawing on a canvas, panning, and what is under the pointer
+- `colours.js`: the colours, all CSS variables
+
+An `ibom.html` is a page with scripts from whoever made it. It is never run: its data is read out of the text.
 
 ## The site
 

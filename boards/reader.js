@@ -1,0 +1,62 @@
+import { extractKiCad } from './kicanvas/extract';
+import { readGerbers } from './gerber.js';
+import { decodeBomHtml } from './ibom/decode.js';
+import { ibomBoard } from './ibom/board.js';
+import { isLegacyLibrary, isLegacySchematic, readLegacySchematic } from './kicadLegacy.js';
+import { fillSheetNets } from '../viewer/src/boards/sheetNets.js';
+
+// Reads a circuit board's files, or an interactive BOM's page, into the shapes model.ts describes, which the
+// viewer draws. build.js makes one file of this, viewer/src/boards/reader.js,
+// for the viewer's worker.
+
+const decoder = new TextDecoder();
+const HAS_BOARD = /\((footprint|module|segment|arc|via|zone|gr_\w+)\s/;
+
+// Files that turn out to be some other program's, with an ending they share.
+const other = (message) => Object.assign(new Error(message), { otherKind: true });
+
+// `files` are { name, bytes }: a board, a schematic and its sheets, by the
+// names they have for each other. The first is the one that was opened.
+export async function readKiCad(files) {
+    const sources = files.map(({ name, bytes }) => ({ name, text: decoder.decode(bytes) }));
+    const [opened] = sources;
+    if (!opened.text.trim()) throw new Error('the file is empty');
+    const legacy = sources.filter(({ text }) => isLegacySchematic(text) || isLegacyLibrary(text));
+    const modern = sources.filter((source) => /\.kicad_(sch|pcb)$/i.test(source.name) && source.text.trimStart().startsWith('(kicad_') && source.text.length > 40);
+    // (An empty board beside a schematic is what KiCad makes with a new project.)
+    const drawn = modern.filter(({ name, text }) => !/\.kicad_pcb$/i.test(name) || HAS_BOARD.test(text));
+    if (!drawn.length && !legacy.some(({ text }) => isLegacySchematic(text))) {
+        if (modern.length) throw new Error('this board has nothing on it yet');
+        throw /\.sch$/i.test(opened.name) ? other("it isn't a KiCad schematic") : new Error("it isn't a KiCad file this preview can read");
+    }
+    const design = drawn.length ? await extractKiCad(drawn) : { board: null, schematic: null };
+    if (!design.schematic && legacy.some(({ text }) => isLegacySchematic(text))) {
+        design.schematic = readLegacySchematic(legacy, opened.name.replace(/\.[^.]+$/, ''));
+    }
+    if (design.schematic) fillSheetNets(design.schematic);
+    return design;
+}
+
+// `files` are { name, bytes }: the layers and drill files of one board.
+export async function readGerber(files) {
+    const board = readGerbers(files, '');
+    if (!board.items.length && !board.holes.length) {
+        throw other(files.length > 1 ? 'these files draw nothing' : "it isn't a Gerber or drill file, or it draws nothing");
+    }
+    return { board, schematic: null };
+}
+
+// `files` is one { name, bytes }: the page an interactive BOM is. Its data is read
+// out of the page, and none of its scripts are run. `bom` is its table: `rows` of
+// { ids, values }, with the ids of the board's parts.
+export async function readIbom([file]) {
+    const doc = decodeBomHtml(decoder.decode(file.bytes));
+    const { columns, rows } = doc;
+    const value = columns.findIndex((column) => /^value$/i.test(column));
+    const footprint = columns.findIndex((column) => /^footprint$/i.test(column));
+    const rowOf = new Map(rows.flatMap((row) => row.ids.map((id) => [id, row])));
+    const board = ibomBoard(doc, (id) => rowOf.get(id)?.values[value]);
+    for (const [id, row] of rowOf) board.parts[id].footprint = row.values[footprint];
+    const left = doc.footprints.flatMap((part, id) => (part.ref && (part.excluded || !rowOf.has(id)) ? [part.ref] : []));
+    return { board, schematic: null, bom: { columns, rows, left, leftLabel: doc.excludedLabel, about: doc.metadata, generator: doc.generator } };
+}

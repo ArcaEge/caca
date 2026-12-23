@@ -1,3 +1,4 @@
+import { boardFiles, boardOf, isBoardFile } from './boards/files.js';
 import { el, showText } from './dom.js';
 import { filesSidebar } from './files-sidebar.js';
 import { iconSet } from './icons.js';
@@ -37,8 +38,9 @@ export function sizeText(bytes) {
 // button. `options` go to the viewer, but for `renderText(entry, text)`, which
 // gives an element to show a text file in, or null to show it as it is. A file
 // of no kind known here is shown if it turns out to be text. Returns { destroy() }, or null when
-// this kind of file has no preview.
-export function previewEntry(host, entry, options = {}) {
+// this kind of file has no preview. `entries` are the files it came with: a
+// circuit board can take several, such as one for each layer.
+export function previewEntry(host, entry, options = {}, entries = [entry]) {
     const kind = howShown(entry);
     if (!kind) return null;
     const icons = iconSet(options.icons);
@@ -79,14 +81,28 @@ export function previewEntry(host, entry, options = {}) {
 
     say(options.starting || 'Unpacking…');
     const failed = (error) => { if (!gone) say(`Couldn't read this file: ${error.message}.`); };
+    // The board viewer is only loaded for a board.
+    const showBoard = async (own) => {
+        const { mountBoard } = await import('./boards/index.js');
+        if (gone) return;
+        const stage = el('div', 'cad-file-stage');
+        box.append(stage);
+        const read = (other) => (other === entry && own ? own : other.bytes());
+        viewer = mountBoard(stage, { ...options, what: kind.board, view: kind.view, load: () => boardFiles(entry, entries, kind, read), onSummary: say });
+    };
+    if (kind.board && !kind.text) {
+        showBoard().catch(failed);
+        return handle;
+    }
     if (kind.text) {
         const body = el('pre', 'cad-file-text');
-        box.append(body);
         entry.bytes().then(async (bytes) => {
             if (gone) return;
+            if (kind.board && isBoardFile(kind, bytes)) { await showBoard(bytes); return; }
+            box.append(body);
             const cut = bytes.length > TEXT_LIMIT;
             const start = cut ? bytes.subarray(0, TEXT_LIMIT) : bytes;
-            if (kind.unknown && !looksLikeText(start, cut)) {
+            if ((kind.unknown || kind.board) && !looksLikeText(start, cut)) {
                 body.remove();
                 box.append(el('p', 'cad-files-status', "This isn't text or a design, so there's nothing to show."));
                 say('');
@@ -228,12 +244,23 @@ export async function isText(entry) {
     return looksLikeText(bytes.subarray(0, TEXT_LIMIT), bytes.length > TEXT_LIMIT);
 }
 
+// What to show first: the suggested design, or the circuit board the files are for
+// if there is none. A model kept in the board's own folder is most often the board
+// itself or one of its parts, exported, so the board comes before it.
+function firstFile(entries, suggested) {
+    const board = boardOf(entries);
+    if (!board || !suggested) return board ?? suggested;
+    const exported = kindOf(suggested.name)?.app && suggested.format?.tier !== 'native';
+    return exported && suggested.path.startsWith(board.path.slice(0, -board.name.length)) ? board : suggested;
+}
+
 // Lists a collection (what unc.open gives for an archive) in `host` with a
 // preview under it, and shows the suggested file straight away. `options` go
 // to the viewer, but for `keyFiles: { notes }`, which puts a search box and tabs
 // for the key files and all of them over the list, and looks through that many
 // Markdown files for links to Onshape. Returns { summary, destroy() }.
-export function mountFiles(host, { entries, suggested }, options = {}) {
+export function mountFiles(host, { entries, suggested: best }, options = {}) {
+    const suggested = firstFile(entries, best);
     const icons = iconSet(options.icons);
     host.classList.add('cad-root');
     const box = el('div', 'cad-files');
@@ -265,7 +292,7 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         sidebar?.select(entry);
         current?.destroy();
         preview.hidden = false;
-        current = previewEntry(preview, entry, options);
+        current = previewEntry(preview, entry, options, entries);
     }
 
     function render(folder, into, path) {
@@ -291,7 +318,8 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
             const item = el('li', 'cad-files-node');
             const can = !entry.encrypted && howShown(entry);
             const row = el(can ? 'button' : 'div', 'cad-files-row cad-files-file');
-            row.innerHTML = kindOf(entry.name)?.app ? icons.files.design : icons.files.file;
+            const own = kindOf(entry.name);
+            row.innerHTML = own?.app || (own?.board && !own.text) ? icons.files.design : icons.files.file;
             row.append(el('span', 'cad-files-name', entry.name));
             if (can) {
                 row.type = 'button';

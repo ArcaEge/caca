@@ -2,13 +2,14 @@
   "name": "caca",
   "private": true,
   "type": "module",
-  "workspaces": ["viewer", "site"],
+  "workspaces": ["viewer", "site", "boards"],
   "scripts": {
-    "dev": "npm run dev -w site",
+    "boards": "npm run build -w boards",
+    "dev": "npm run boards && npm run dev -w site",
     "latest": "npm install --no-save --no-audit --no-fund --ignore-scripts -w site @arcaege/unc@latest",
-    "build": "npm run build -w site",
+    "build": "npm run boards && npm run build -w site",
     "start": "node server/server.js",
-    "test": "node --test test/*.test.js",
+    "test": "npm run boards && node --test test/*.test.js",
     "test:browser": "node --test test/browser/*.test.js",
     "pictures": "node test/pictures/take.js"
   },

@@ -1,6 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createServer } from '../../server/server.js';
+import { gerbers, ibomPage, kicadProject } from '../boards.js';
 import { objBox, stepBox, stlBox, zipOf } from '../files.js';
 import { gears } from './gears.js';
 
@@ -169,6 +170,39 @@ for (const theme of ['light', 'dark']) {
     })) });
     await page.locator('.cad-files-link').waitFor();
     await picture(page, theme === 'light' ? 'key-files' : 'key-files-dark');
+    await page.context().close();
+}
+// A circuit board made up by boards.js: a net lit up on it, its schematic, in 3D,
+// and as an interactive BOM.
+const zipped = (name, files) => ({ name, mimeType: 'application/zip', buffer: Buffer.from(zipOf(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, new TextEncoder().encode(text)])))) });
+const shown = async (page) => {
+    await page.locator('.cad-board-pane:not([hidden]) canvas').waitFor({ timeout: 90_000 });
+    await page.locator('.cad-board .cad-status').waitFor({ state: 'hidden' });
+};
+for (const theme of ['light', 'dark']) {
+    const page = await visit(theme);
+    const after = theme === 'light' ? '' : '-dark';
+    await page.setInputFiles('#files', zipped('blinky.zip', { ...kicadProject(), ...Object.fromEntries(Object.entries(gerbers()).map(([path, text]) => [`gerbers/${path}`, text])) }));
+    await shown(page);
+    await page.getByRole('tab', { name: 'Nets' }).click();
+    await page.locator('.cad-board-row', { hasText: 'BTN' }).click();
+    await picture(page, `board${after}`);
+    await page.getByRole('button', { name: 'Schematic', exact: true }).click();
+    await shown(page);
+    await picture(page, `schematic${after}`);
+    if (theme === 'light') {
+        await page.getByRole('button', { name: '3D', exact: true }).click();
+        await shown(page);
+        await picture(page, 'board-3d');
+    }
+    await page.context().close();
+}
+{
+    const page = await visit('dark');
+    await page.setInputFiles('#files', { name: 'ibom.html', mimeType: 'text/html', buffer: Buffer.from(ibomPage()) });
+    await shown(page);
+    await page.locator('.cad-bom-table tbody tr', { hasText: 'D1' }).click();
+    await picture(page, 'ibom');
     await page.context().close();
 }
 // This repo, from GitHub itself.

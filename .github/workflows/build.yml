@@ -154,6 +154,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # The board reader is built into the package (viewer/package.json's prepack).
+      - run: npm ci --ignore-scripts
       - name: Publish the viewer to npm
         env:
           TAG: ${{ github.ref_name }}

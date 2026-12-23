@@ -4,7 +4,8 @@ caca previews CAD files in the browser. [unc](https://github.com/ArcaEge/unc) re
 
 ## Where things are
 
-- `viewer/`: the viewer, published as `@arcaege/caca` and used by atlantis too. Plain ES modules with no build step, so a page can serve them as they are
+- `viewer/`: the viewer, published as `@arcaege/caca` and used by atlantis too. Plain ES modules with no build step but for `boards/`, so a page can serve them as they are
+- `boards/`: reads circuit boards, mostly code borrowed from Hack Club's fart (`boards/NOTICES.md`). `npm run boards` builds it into `viewer/src/boards/reader.js`, which is not committed
 - `site/`: the site, built with Vite
 - `server/`: serves the built site and the link proxy
 - `test/`: Node tests, and `test/browser/` for the ones that need a browser
@@ -14,6 +15,7 @@ caca previews CAD files in the browser. [unc](https://github.com/ArcaEge/unc) re
 ```sh
 npm install
 npm run dev             # the site, without the proxy
+npm run boards          # the board reader; dev, build and test do it too
 npm run build           # -> site/dist
 npm start               # the built site with the proxy
 npm test

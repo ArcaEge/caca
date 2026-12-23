@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
@@ -26,11 +26,17 @@ const openCascade = {
     },
 };
 
+// The board reader comes built, so its licences are added to the rest.
+const boardLicences = {
+    name: 'board-licences',
+    writeBundle: { sequential: true, order: 'post', async handler({ dir }) { await appendFile(join(dir, 'licences.txt'), `\n\n${await readFile(resolve(root, '../viewer/src/boards/reader.licences.txt'), 'utf8')}`); } },
+};
+
 export default defineConfig({
     root,
     // Relative addresses, so the built site works in any folder.
     base: './',
-    plugins: [openCascade, about()],
+    plugins: [openCascade, boardLicences, about()],
     build: { outDir: resolve(root, 'dist'), emptyOutDir: true, chunkSizeWarningLimit: 1200, license: { fileName: 'licences.txt' } },
     worker: { format: 'es' },
     // unc finds its workers and WebAssembly beside its own files, which
