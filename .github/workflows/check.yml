@@ -1,0 +1,33 @@
+# Runs the browser tests on this branch only.
+name: Check
+
+on:
+  push:
+    branches: [claude/hidden-parts-check]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci && npm run latest
+      - run: npm test
+      - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: test-results
+          if-no-files-found: ignore
+
