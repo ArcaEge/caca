@@ -1010,7 +1010,10 @@ describe('the look', () => {
             return [download.suggestedFilename(), JSON.parse(await readFile(await download.path(), 'utf8'))];
         };
         const fromMenu = (label) => saved(async () => { await opener.click(); await menu.getByRole('menuitem', { name: label }).click(); });
-        await name('Pin1').waitFor();
+        // Components start closed.
+        await name('Lid').waitFor();
+        await page.locator('#now .cad-row', { has: name('Lid') }).locator('.cad-caret').click();
+        await name('Lid2').waitFor();
 
         // Nothing selected: all that is shown.
         await opener.click();
