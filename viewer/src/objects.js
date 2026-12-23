@@ -32,13 +32,42 @@ export function centreOfMass(object) {
     return closed && volume > 0 ? sum.divideScalar(volume) : box.getCenter(new THREE.Vector3());
 }
 
-// `paint` is themeOf's: it gives a material one of the theme's colours.
-export function bodyObject(body, label, paint) {
+// A body's corners, normals and edges, as attributes.
+function shapeOf(body) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(body.triangles, 3));
     const hasNormals = body.normals && body.normals.some((value) => value !== 0);
     if (hasNormals) geometry.setAttribute('normal', new THREE.BufferAttribute(body.normals, 3));
     else geometry.computeVertexNormals();
+    const { position, normal } = geometry.attributes;
+    return { position, normal, edges: body.edges ? new THREE.BufferAttribute(body.edges, 3) : null };
+}
+// Copies of a body share its attributes, so a screw that is in a design a
+// hundred times is in memory, and on the graphics card, once.
+const shared = new WeakMap();
+function sharedShape(body) {
+    if (!shared.has(body)) shared.set(body, shapeOf(body));
+    return shared.get(body);
+}
+
+// Lets go of what an object takes on the graphics card, but for what others
+// share: three.js would go on drawing them from buffers that are gone.
+export function letGo(object) {
+    object.traverse((part) => {
+        if (part.userData.shares) for (const name of ['position', 'normal']) part.geometry.deleteAttribute(name);
+        part.geometry?.dispose();
+        part.material?.dispose();
+    });
+}
+
+// `paint` is themeOf's: it gives a material one of the theme's colours.
+export function bodyObject(body, label, paint) {
+    // One that unc says is a copy is drawn as the body it is of, moved.
+    const { of = body, matrix = null } = body.copy || {};
+    const shape = body.copy ? sharedShape(of) : shapeOf(body);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', shape.position);
+    geometry.setAttribute('normal', shape.normal);
     // The appearance colour its program paints it with (sRGB), one per vertex
     // when faces have their own; the theme's otherwise.
     const color = new THREE.Color();
@@ -65,15 +94,22 @@ export function bodyObject(body, label, paint) {
             ? { transparent: true, opacity: Math.max(0.15, body.opacity), depthWrite: false } : {}),
     }));
     if (!body.color && !body.colors) paint(mesh.material, 'body');
-    mesh.userData = { body: true, source: body, faceStarts: body.faceStarts, surfaces: body.faceSurfaces || null, label: `Face of ${label}` };
+    mesh.userData = { body: true, source: body, faceStarts: body.faceStarts, surfaces: (body.copy ? of.faceSurfaces : body.faceSurfaces) || null, label: `Face of ${label}` };
     if (!mesh.material.transparent) mesh.layers.enable(SOLID);
     group.add(mesh);
-    if (body.edges) {
+    if (shape.edges) {
         const edges = new THREE.BufferGeometry();
-        edges.setAttribute('position', new THREE.BufferAttribute(body.edges, 3));
+        edges.setAttribute('position', shape.edges);
         const line = new THREE.LineSegments(edges, paint(new THREE.LineBasicMaterial(), 'edge'));
         line.userData = { starts: body.edgeStarts, label: `Edge of ${label}` };
         group.add(line);
+    }
+    // (Not the group's, which is what gets moved.)
+    if (matrix) {
+        for (const object of group.children) {
+            new THREE.Matrix4().fromArray(matrix).decompose(object.position, object.quaternion, object.scale);
+            object.userData.shares = true;
+        }
     }
     return group;
 }

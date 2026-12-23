@@ -9,7 +9,7 @@ import { bodyCount, exporter, FORMATS, saveFile, toExport } from './exports.js';
 import { iconSet } from './icons.js';
 import { light } from './light.js';
 import { markup } from './markup.js';
-import { bodyObject, centreOfMass, massOf, planeObject, planeQuad, sketchObject } from './objects.js';
+import { bodyObject, centreOfMass, letGo, massOf, planeObject, planeQuad, sketchObject } from './objects.js';
 import { FUSION } from './programs.js';
 import { progressLine } from './progress-line.js';
 import { cutFace } from './section.js';
@@ -955,13 +955,17 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         // model is still empty here (its parts are added below), and the
         // origin's axes and the grid's steps are sized from this.
         const raw = new THREE.Box3();
-        const spread = (values) => {
+        const spread = (values, matrix = null) => {
             if (!values || values.length < 3) return;
             const box = new THREE.Box3().setFromArray(values);
+            if (matrix) box.applyMatrix4(new THREE.Matrix4().fromArray(matrix));
             if (Number.isFinite(box.min.x) && Number.isFinite(box.max.x)) raw.union(box);
         };
         for (const component of components) {
-            for (const body of component.bodies) spread(body.triangles);
+            for (const body of component.bodies) {
+                const { of, matrix } = body.copy || { of: body };
+                spread(of.triangles, matrix);
+            }
             for (const sketch of component.sketches) spread(sketch.lines);
         }
         const span = raw.isEmpty() ? 1 : Math.max(raw.getSize(new THREE.Vector3()).length() / 4, 1e-3);
@@ -2537,7 +2541,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             const later = setTimeout(() => {
                 design.exactFaces().then((found) => {
                     if (destroyed || !found) return;
-                    for (const mesh of meshes) mesh.userData.surfaces = mesh.userData.source?.faceSurfaces || mesh.userData.surfaces;
+                    for (const mesh of meshes) mesh.userData.surfaces = (mesh.userData.source?.copy?.of ?? mesh.userData.source)?.faceSurfaces || mesh.userData.surfaces;
                 }).catch(() => { /* measuring still reads the display mesh */ });
             }, 200);
             cleanups.push(() => clearTimeout(later));
@@ -2591,7 +2595,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
                 object.removeFromParent();
                 const at = meshes.indexOf(object.children[0]);
                 if (at >= 0) meshes.splice(at, 1);
-                object.traverse((part) => { part.geometry?.dispose(); part.material?.dispose(); });
+                letGo(object);
             }
             rolledObjects.length = 0;
             earlier = [];
