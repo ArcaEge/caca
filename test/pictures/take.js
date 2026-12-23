@@ -154,6 +154,23 @@ for (const theme of ['light', 'dark']) {
     await picture(page, theme === 'light' ? 'code' : 'code-dark');
     await page.context().close();
 }
+// The key files of a bigger project, whose boards and code are only names.
+for (const theme of ['light', 'dark']) {
+    const page = await visit(theme);
+    const text = (words) => new TextEncoder().encode(words);
+    const layers = ['F_Cu.gtl', 'B_Cu.gbl', 'F_Mask.gts', 'B_Mask.gbs', 'F_Silkscreen.gto', 'Edge_Cuts.gm1', 'PTH.drl'];
+    await open(page, { name: 'motor-mount.zip', mimeType: 'application/zip', buffer: Buffer.from(zipOf({
+        'README.md': text(`${README}\n[Motor mount in Onshape](https://cad.onshape.com/documents/000000000000000000000000)\n`), 'docs/README.md': text('# Notes\n'), 'LICENSE': text('Do what you like with it.\n'),
+        'cad/bracket.FCStd': new Uint8Array(bracket.buffer), 'cad/print/base plate.stl': stlBox([60, 40, 6]), 'cad/print/spacer.stl': stlBox([8, 8, 12]),
+        ...Object.fromEntries(['kicad_pro', 'kicad_sch', 'kicad_pcb'].map((ending) => [`pcb/motor-driver-with-current-sensing.${ending}`, text('(made up)')])),
+        ...Object.fromEntries(layers.map((name) => [`production/gerbers/motor-driver-${name}`, text('G04 made up*\nM02*\n')])),
+        'production/bom.csv': text('Part,Count\nMotor,1\nServo horn,1\n'), 'docs/front plate.dxf': text('0\nEOF\n'),
+        'firmware/platformio.ini': text('[env:motor]\n'), 'firmware/src/main.cpp': text(SKETCH), 'firmware/src/current.cpp': text('// made up\n'), 'firmware/src/current.h': text('// made up\n'),
+    })) });
+    await page.locator('.cad-files-link').waitFor();
+    await picture(page, theme === 'light' ? 'key-files' : 'key-files-dark');
+    await page.context().close();
+}
 // This repo, from GitHub itself.
 for (const theme of ['light', 'dark']) {
     const page = await visit(theme);

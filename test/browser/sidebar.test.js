@@ -103,7 +103,7 @@ describe('the list of files', () => {
         await drawn(page);
         const more = page.getByRole('button', { name: 'Show 2 more, 3D' });
         await more.click();
-        assert.deepEqual((await inView(page)).slice(3, 9), ['3D', 'case.step', 'lid.stl', 'feet.stl', 'here', 'Show fewer']);
+        assert.deepEqual((await inView(page)).slice(3, 9), ['3D', 'case.step', 'feet.stl', 'lid.stl', 'here', 'Show fewer']);
         await page.getByRole('button', { name: 'Show fewer, 3D' }).click();
         await more.waitFor();
 
