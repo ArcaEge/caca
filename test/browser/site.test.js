@@ -329,7 +329,8 @@ describe('opening files', () => {
         const last = page.locator('.csv tbody td').getByText('row 60000', { exact: true });
         await last.waitFor();
         const bottom = await last.boundingBox();
-        assert.ok(bottom.y + bottom.height <= 800, 'the last row is in view');
+        // (A box that isn't a whole number of pixels tall scrolls to within one.)
+        assert.ok(bottom.y + bottom.height < 801, `the last row ends at ${bottom.y + bottom.height} of 800`);
         assert.ok(Math.abs(gap) < 2, `row 30001 is ${gap} from the header`);
         // It is as wide as the page, and no wider.
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
