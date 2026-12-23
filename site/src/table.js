@@ -1,3 +1,4 @@
+import { costOf, money } from './cost.js';
 import { layoutOf, linksIn, readTable, ROW, windowOf } from './csv.js';
 
 // Draws a CSV as a table. Only the rows near the view are in the page, unless
@@ -43,6 +44,20 @@ function fill(node, text, most) {
     }
 }
 
+// What a parts list adds up to, or null for a table without costs.
+function costLine(data) {
+    const cost = costOf(data, data.row(0));
+    if (!cost) return null;
+    const line = make('p', 'csv-cost');
+    const named = (columns) => columns.map((name) => name.trim().slice(0, 40)).join(' × ');
+    const sum = make('strong');
+    sum.textContent = money(cost.total, cost.symbol, cost.after);
+    const from = cost.from.length > 1 ? named(cost.from) : `the ${named(cost.from)} column`;
+    const other = cost.other ? ` (${named(cost.other.from)} gives ${money(cost.other.total, cost.symbol, cost.after)})` : '';
+    line.append('Adds up to ', sum, ` from ${from}${other} across ${plural(cost.rows, 'row')}.`);
+    return line;
+}
+
 // Gives the element and a line about what is in it, or null for an empty file.
 export async function table(text, name, separator = null) {
     const data = await readTable(text, separator);
@@ -84,6 +99,8 @@ export async function table(text, name, separator = null) {
     close.type = 'button';
     close.textContent = 'Close';
     reading.append(words, close);
+    const cost = header ? costLine(data) : null;
+    if (cost) box.append(cost);
     box.append(scroll, reading);
     let picked = null;
 

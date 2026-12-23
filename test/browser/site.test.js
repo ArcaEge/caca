@@ -258,6 +258,15 @@ describe('opening files', () => {
         await page.context().close();
     });
 
+    test('a parts list says what it adds up to', async () => {
+        const page = await visit();
+        await page.setInputFiles('#files', file('bom.csv', 'Part,Quantity,Cost\nMotor,2,$10.00\nScrew,10,$0.50\n'));
+        const line = page.locator('.csv-cost');
+        await line.waitFor();
+        assert.equal(await line.textContent(), 'Adds up to $10.50 from the Cost column (Quantity × Cost gives $25.00) across 2 rows.');
+        await page.context().close();
+    });
+
     test('a CSV is a table, with its web addresses as links', async () => {
         const page = await visit();
         const text = [

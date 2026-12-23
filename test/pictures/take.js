@@ -23,7 +23,7 @@ const PARTS = [
     ...[
         ['Base plate', 1, 'PETG', 18.4, 0.46], ['Spacer', 4, 'PLA', 1.2, 0.03], ['Long spacer', 2, 'PLA', 2.4, 0.06], ['Cover', 1, 'PETG', 9.7, 0.24], ['"Motor, 5 V"', 1, '', 34, 3.2],
         ['Screw M3 x 10', 8, 'Steel', 0.6, 0.04], ['Screw M3 x 25', 2, 'Steel', 1.1, 0.06], ['Nut M3', 10, 'Steel', 0.4, 0.02], ['Washer M3', 10, 'Steel', 0.1, 0.01], ['Cable', 1, 'Copper', 6.3, 1.15],
-    ].map((cells, k) => [...cells.slice(0, 4), cells[4].toFixed(2), k < 4 ? 'Printed' : `https://example.com/parts/${1040 + k * 7}`].join(',')),
+    ].map((cells, k) => [...cells.slice(0, 4), `$${cells[4].toFixed(2)}`, k < 4 ? 'Printed' : `https://example.com/parts/${1040 + k * 7}`].join(',')),
 ].join('\n');
 const README = `# Motor mount
 
