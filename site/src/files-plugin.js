@@ -3,7 +3,7 @@ import { listZip, unzipEntry } from '@arcaege/unc/kit';
 // Files someone picked or dropped, as a unc plugin: they become a collection
 // like an archive's, so an assembly finds its parts among them, and the one
 // they are for is suggested. unc.open({ kind: 'files', files }), where each is
-// { path, size, bytes() }. A zip among them opens like a folder. `remote` files
+// { path, size, bytes() }, and blob() for one on the computer. A zip among them opens like a folder. `remote` files
 // have still to be downloaded, so of theirs only small zips do, and `size` can
 // be null.
 
@@ -29,13 +29,13 @@ export const filesPlugin = {
                     continue;
                 } catch { /* listed as the file it is */ }
             }
-            entries.push({ path: file.path, size: file.size, encrypted: false, bytes: file.bytes });
+            entries.push({ path: file.path, size: file.size, encrypted: false, bytes: file.bytes, ...(file.blob && { blob: file.blob }) });
         }
         return { kind: 'collection', entries };
     },
 };
 
-const local = (file, path = file.webkitRelativePath || file.name) => ({ path, size: file.size, bytes: async () => new Uint8Array(await file.arrayBuffer()) });
+const local = (file, path = file.webkitRelativePath || file.name) => ({ path, size: file.size, blob: async () => file, bytes: async () => new Uint8Array(await file.arrayBuffer()) });
 export const fromPicker = (list) => [...list].map((file) => local(file));
 
 // Everything in a drop, folders included. Has to start inside the drop event,

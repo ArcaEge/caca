@@ -17,7 +17,7 @@ npm run dev             # the site, without the proxy
 npm run build           # -> site/dist
 npm start               # the built site with the proxy
 npm test
-npm run test:browser    # needs `npx playwright install chromium` and a build
+npm run test:browser    # needs `npx playwright install chromium` and a build; the media tests also try Firefox and Chrome if they are there
 node test/hosts.js      # opens real repos on real git sites; or run Hosts in the Actions tab
 ```
 

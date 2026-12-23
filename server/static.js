@@ -17,7 +17,7 @@ const SMALLER = /^(html|js|css|svg|wasm|txt|json)$/;
 // page's policy.
 const POLICY = [
     "default-src 'none'", "script-src 'self' blob: 'wasm-unsafe-eval' 'unsafe-eval'", "worker-src 'self' blob:", "style-src 'self'",
-    "font-src 'self'", "img-src 'self' blob: data:", 'connect-src * blob:', "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+    "font-src 'self'", "img-src 'self' blob: data:", 'media-src blob:', 'connect-src * blob:', "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ].join('; ');
 
 // A picture only needs its own colours for light and dark.

@@ -10,7 +10,7 @@
 > [!WARNING]
 > this is entirely vibecoded, do with that what you will. no promises on quality, I just needed a quick tool
 
-Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, from a link or from a repo. Supports loading bodies, timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view. Uses [unc](https://github.com/ArcaEge/unc) to read + parse the files and compute timeline operations, this acts as the frontend to that.
+Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, from a link or from a repo. Also opens the pictures, SVG, Krita, sound and video files that come with them. Supports loading bodies, timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view. Uses [unc](https://github.com/ArcaEge/unc) to read + parse the files and compute timeline operations, this acts as the frontend to that.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/viewer-dark.png">

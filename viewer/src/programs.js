@@ -69,10 +69,16 @@ const EXCHANGE = plain('a CAD program');
 
 const photo = (mime) => ({ label: 'Image', picture: mime });
 const text = (label = 'Text') => ({ label, text: true });
+const sound = (mime) => ({ label: 'Audio', media: mime });
+const film = (mime) => ({ label: 'Video', media: mime });
+// Kinds that no browser plays, and what to say about them.
+const noSound = (name) => ({ label: 'Audio', cannot: `Browsers can't play ${name}. Convert it to MP3 to play it here.` });
+const noFilm = (name) => ({ label: 'Video', cannot: `Browsers can't play ${name}. Convert it to MP4 to play it here.` });
 
 // How each kind of file is previewed, by its ending: `app` for a design,
-// `text`, or `picture` (a photo's type, or 'saved' for the picture inside a
-// SolidWorks drawing). A design's label is unc's.
+// `text`, `media` (a sound's or a video's type) or `picture` (a photo's type,
+// or for the picture inside a file, 'saved' for a SolidWorks drawing's and
+// 'krita'). `cannot` says why there is no preview. A design's label is unc's.
 export const KINDS = {
     '.f3d': { app: FUSION },
     '.f3z': { app: FUSION },
@@ -136,6 +142,36 @@ export const KINDS = {
     // A laser-cut or drawing's SVG, shown as a picture (an <img> runs none
     // of its scripts).
     '.svg': { label: 'SVG', picture: 'image/svg+xml' },
+    '.kra': { label: 'Krita', picture: 'krita' },
+    '.krz': { label: 'Krita', picture: 'krita' },
+    '.mp3': sound('audio/mpeg'),
+    '.wav': sound('audio/wav'),
+    '.m4a': sound('audio/mp4'),
+    '.m4b': sound('audio/mp4'),
+    '.aac': sound('audio/aac'),
+    '.flac': sound('audio/flac'),
+    '.ogg': sound('audio/ogg'),
+    '.oga': sound('audio/ogg'),
+    '.opus': sound('audio/ogg'),
+    '.weba': sound('audio/webm'),
+    // (Only Safari plays these.)
+    '.aif': sound('audio/aiff'),
+    '.aiff': sound('audio/aiff'),
+    '.wma': noSound('WMA'),
+    '.mp4': film('video/mp4'),
+    '.m4v': film('video/mp4'),
+    // A MOV is all but an MP4, and browsers that refuse it by its own type
+    // play it as one.
+    '.mov': film('video/mp4'),
+    '.3gp': film('video/3gpp'),
+    '.webm': film('video/webm'),
+    '.mkv': film('video/x-matroska'),
+    '.ogv': film('video/ogg'),
+    '.avi': noFilm('AVI'),
+    '.wmv': noFilm('WMV'),
+    '.flv': noFilm('FLV'),
+    '.mpg': noFilm('MPG'),
+    '.mpeg': noFilm('MPEG'),
 };
 
 const ending = (name) => (String(name).match(/\.[^./]+$/)?.[0] || '').toLowerCase();

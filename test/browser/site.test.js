@@ -70,7 +70,7 @@ async function viewerPage() {
         const { pathname } = new URL(route.request().url());
         if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: `<!doctype html><script type="importmap">${JSON.stringify({ imports: {
             three: '/node_modules/three/build/three.module.js', 'three/addons/': '/node_modules/three/examples/jsm/',
-            '@arcaege/unc': '/node_modules/@arcaege/unc/src/index.js', fzstd: '/node_modules/fzstd/esm/index.mjs',
+            '@arcaege/unc': '/node_modules/@arcaege/unc/src/index.js', '@arcaege/unc/kit': '/node_modules/@arcaege/unc/src/kit.js', fzstd: '/node_modules/fzstd/esm/index.mjs',
         } })}</script><link rel="stylesheet" href="/viewer/viewer.css"><div id="now" style="height:300px"></div><div id="later" style="height:300px"></div>` });
         const body = await readFile(new URL(`.${pathname}`, root)).catch(() => null);
         return body ? route.fulfill({ body, contentType: pathname.endsWith('.css') ? 'text/css' : 'text/javascript' }) : route.fulfill({ status: 404 });
@@ -267,8 +267,8 @@ describe('opening files', () => {
 
     test('a file it can\'t show, and a damaged one, say so', async () => {
         const page = await visit();
-        await page.setInputFiles('#files', file('song.mp3', [1, 2, 3]));
-        await page.getByText("caca can't preview song.mp3.").waitFor();
+        await page.setInputFiles('#files', file('thumbs.cache', [0, 1, 2, 3]));
+        await page.getByText("caca can't preview thumbs.cache.").waitFor();
         await picture(page, 'cannot-preview');
         await page.setInputFiles('#files', file('broken.stl', new TextEncoder().encode('nothing like a mesh')));
         await page.locator('.cad-status', { hasText: "Couldn't preview this file" }).waitFor();

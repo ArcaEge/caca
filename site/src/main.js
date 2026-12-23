@@ -2,7 +2,7 @@ import './style.css';
 import { createUnc } from '@arcaege/unc';
 import { resizable } from './file-list.js';
 import { renderText } from './text.js';
-import { canPreview, isText, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
+import { canPreview, isText, kindOf, mountFiles, previewEntry, progressText, showText } from '@arcaege/caca';
 import { fetchLink } from './fetch-link.js';
 import { fetchRepo } from './fetch-repo.js';
 import { filesPlugin, fromDrop, fromPicker } from './files-plugin.js';
@@ -113,7 +113,7 @@ async function show(files, signal, repo = null) {
     const { entries } = found;
     // (Looking through a repo's would download them.)
     if ((!repo || entries.length === 1) && !entries.some(canPreview) && !(await anyText(entries))) {
-        throw new Error(entries.length === 1 ? `caca can't preview ${entries[0].name}.` : "There's nothing in there caca can preview.");
+        throw new Error(entries.length === 1 ? kindOf(entries[0].name)?.cannot ?? `caca can't preview ${entries[0].name}.` : "There's nothing in there caca can preview.");
     }
     const given = new Set(files.map((file) => file.path));
     entries.filter((entry) => given.has(entry.path)).forEach(readPlainly);

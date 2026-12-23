@@ -1,6 +1,8 @@
 import { el, showText } from './dom.js';
 import { filesSidebar } from './files-sidebar.js';
 import { iconSet } from './icons.js';
+import { kritaPicture } from './krita.js';
+import { player } from './media.js';
 import { kindOf } from './programs.js';
 import { looksLikeText, textOf } from './sniff.js';
 import { mount } from './viewer.js';
@@ -8,7 +10,8 @@ import { mount } from './viewer.js';
 // Files that come together, such as an archive's: a list of them by folder,
 // and a preview of the picked one. An entry is one of unc's collection
 // entries: { path, name, size, encrypted, format, bytes(), open(options) }. Its
-// size can be null, where the page doesn't know it yet.
+// size can be null, where the page doesn't know it yet. One that is a file on
+// the computer can have blob() too, which gives it without reading it all.
 
 // Text is shown as it is, up to this much; past it, the start of it.
 const TEXT_LIMIT = 512 * 1024;
@@ -21,14 +24,16 @@ const UNKNOWN = { label: null, text: true, unknown: true };
 const MANY = 2000;
 const howShown = (entry) => kindOf(entry.name) || (entry.size <= UNKNOWN_LIMIT ? UNKNOWN : null);
 
+const blobOf = async (entry) => (entry.blob ? entry.blob() : new Blob([await entry.bytes()]));
+
 export function sizeText(bytes) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`;
     return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-// Previews one entry in `host`: a design in the viewer, a text file as text
-// and a picture as a picture, under a line with its name and a download
+// Previews one entry in `host`: a design in the viewer, a text file as text, a
+// picture as a picture, and sound and video in a player, under a line with its name and a download
 // button. `options` go to the viewer, but for `renderText(entry, text)`, which
 // gives an element to show a text file in, or null to show it as it is. A file
 // of no kind known here is shown if it turns out to be text. Returns { destroy() }, or null when
@@ -48,11 +53,13 @@ export function previewEntry(host, entry, options = {}) {
     let gone = false;
     let url = null;
     let viewer = null;
+    let stop = null;
     const handle = {
         destroy() {
             if (gone) return;
             gone = true;
             viewer?.destroy();
+            stop?.();
             if (url) URL.revokeObjectURL(url);
             box.remove();
         },
@@ -62,6 +69,11 @@ export function previewEntry(host, entry, options = {}) {
         const stage = el('div', 'cad-file-stage');
         box.append(stage);
         viewer = mount(stage, { app: kind.app, open: (asked) => entry.open(asked), ...options, onSummary: say });
+        return handle;
+    }
+
+    if (kind.cannot) {
+        box.append(el('p', 'cad-files-status', kind.cannot));
         return handle;
     }
 
@@ -91,19 +103,27 @@ export function previewEntry(host, entry, options = {}) {
         return handle;
     }
 
+    if (kind.media) {
+        const body = el('div', kind.media.startsWith('video/') ? 'cad-file-media' : 'cad-file-media is-sound');
+        box.append(body);
+        blobOf(entry).then((blob) => { if (!gone) stop = player(body, blob, { kind, name: entry.name, say }); }).catch(failed);
+        return handle;
+    }
+
     const body = el('div', 'cad-file-image');
     box.append(body);
-    const saved = kind.picture === 'saved';
-    (saved ? entry.open().then((drawing) => drawing.picture) : entry.bytes().then((bytes) => new Blob([bytes], { type: kind.picture })))
-        .then(async (picture) => {
+    // An SVG can carry scripts. In an <img> they don't run, but a blob: address
+    // is this site's own, so opening the picture in a tab would run them here; a
+    // data: address can't be opened as a page.
+    const vector = kind.picture === 'image/svg+xml';
+    body.classList.toggle('is-vector', vector);
+    // What is see-through in these shows as squares, as drawing programs have it.
+    body.classList.toggle('is-clear', vector || kind.picture === 'krita');
+    pictureIn(entry, kind)
+        .then(async ({ picture, alt = entry.name, note = '', sized = true }) => {
             if (gone) return;
-            if (!picture) throw new Error('it has no saved picture');
             const image = el('img');
-            // An SVG can carry scripts. In an <img> they don't run, but a
-            // blob: address is this site's own, so opening the picture in a
-            // tab would run them here; a data: address can't be opened as a
-            // page.
-            if (kind.picture === 'image/svg+xml') {
+            if (vector) {
                 const data = await dataAddress(picture);
                 if (gone) return;
                 image.src = data;
@@ -111,14 +131,36 @@ export function previewEntry(host, entry, options = {}) {
                 url = URL.createObjectURL(picture);
                 image.src = url;
             }
-            image.alt = saved ? `The picture SolidWorks saved with ${entry.name}` : entry.name;
-            if (!saved) image.addEventListener('load', () => { if (!gone) say(`${image.naturalWidth} × ${image.naturalHeight}`); }, { once: true });
+            image.alt = alt;
+            image.addEventListener('load', () => {
+                const [wide, high] = [image.naturalWidth, image.naturalHeight];
+                if (vector && wide && high) image.style.setProperty('--ratio', wide / high);
+                if (!gone && sized) say([wide && high && `${wide} × ${high}`, note].filter(Boolean).join(' · '));
+            }, { once: true });
             image.addEventListener('error', () => { if (!gone) say("Couldn't show this picture."); }, { once: true });
             body.append(image);
-            say(saved ? "the drawing's saved picture" : '');
+            say(note);
         })
         .catch(failed);
     return handle;
+}
+
+// The picture to show for an entry: { picture (a Blob), alt, note, sized }. The
+// note goes in the line about it, with the picture's size if `sized`.
+async function pictureIn(entry, { picture: from }) {
+    if (from === 'saved') {
+        const { picture } = await entry.open();
+        if (!picture) throw new Error('it has no saved picture');
+        return { picture, alt: `The picture SolidWorks saved with ${entry.name}`, note: "the drawing's saved picture", sized: false };
+    }
+    if (from === 'krita') {
+        const { picture, small } = await kritaPicture(await entry.bytes());
+        return { picture, note: small ? 'only a small preview was saved in this file' : '' };
+    }
+    const bytes = await entry.bytes();
+    // An SVG that doesn't say its size has none to show.
+    const sized = from !== 'image/svg+xml' || /<svg\b[^>]*\swidth\s*=/i.test(textOf(bytes.subarray(0, 65536), true));
+    return { picture: new Blob([bytes], { type: from }), sized };
 }
 
 const dataAddress = (blob) => new Promise((resolve, reject) => {
@@ -142,7 +184,7 @@ function saveButton(entry, icons) {
         save.title = label;
         try {
             // Saved as plain bytes, so a browser never opens it as a page.
-            const url = URL.createObjectURL(new Blob([await entry.bytes()], { type: 'application/octet-stream' }));
+            const url = URL.createObjectURL((await blobOf(entry)).slice(0, undefined, 'application/octet-stream'));
             const link = Object.assign(document.createElement('a'), { href: url, download: entry.name });
             document.body.append(link);
             link.click();
@@ -174,7 +216,10 @@ function foldersOf(entries) {
 }
 
 /** Whether an entry is a kind of file there is a preview for. */
-export const canPreview = (entry) => Boolean(kindOf(entry.name)) && !entry.encrypted;
+export const canPreview = (entry) => {
+    const kind = kindOf(entry.name);
+    return Boolean(kind) && !kind.cannot && !entry.encrypted;
+};
 
 /** Whether an entry of any other kind is text, found out by unpacking it. */
 export async function isText(entry) {

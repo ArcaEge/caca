@@ -198,7 +198,12 @@ a { color: inherit; text-underline-offset: 3px; }
 .view .cad .cad-stage { flex: 1; height: auto; min-height: 0; }
 .view .cad-file .cad-file-text { flex: 1; max-height: none; }
 .view .cad-file .cad-file-image { flex: 1; align-items: center; min-height: 0; overflow: auto; background: var(--film); }
-.view .cad-file .cad-file-image img { max-height: 100%; background: #fff; }
+.view .cad-file .cad-file-image img { max-height: 100%; }
+.view .cad-file .cad-file-image:not(.is-clear) img { background: #fff; }
+.view .cad-file .cad-file-image.is-vector { container-type: size; }
+.view .cad-file .cad-file-image.is-vector img { width: min(100cqw, 100cqh * var(--ratio, 1)); max-height: none; }
+.view .cad-file .cad-file-media { flex: 1; min-height: 0; background: var(--film); }
+.view .cad-file .cad-file-media video { max-height: 100%; }
 /* One file has its name in the bar already. */
 .view.is-one .cad-file-head { display: none; }
 
