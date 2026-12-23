@@ -68,7 +68,7 @@ async function viewerPage() {
     const root = new URL('../../', import.meta.url);
     await page.route('http://viewer.test/**', async (route) => {
         const { pathname } = new URL(route.request().url());
-        if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: `<script type="importmap">${JSON.stringify({ imports: {
+        if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: `<!doctype html><script type="importmap">${JSON.stringify({ imports: {
             three: '/node_modules/three/build/three.module.js', 'three/addons/': '/node_modules/three/examples/jsm/',
             '@arcaege/unc': '/node_modules/@arcaege/unc/src/index.js', fzstd: '/node_modules/fzstd/esm/index.mjs',
         } })}</script><link rel="stylesheet" href="/viewer/viewer.css"><div id="now" style="height:300px"></div><div id="later" style="height:300px"></div>` });
