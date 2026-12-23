@@ -1,4 +1,5 @@
 import { el, showText } from './dom.js';
+import { filesSidebar } from './files-sidebar.js';
 import { iconSet } from './icons.js';
 import { kindOf } from './programs.js';
 import { looksLikeText, textOf } from './sniff.js';
@@ -184,7 +185,9 @@ export async function isText(entry) {
 
 // Lists a collection (what unc.open gives for an archive) in `host` with a
 // preview under it, and shows the suggested file straight away. `options` go
-// to the viewer. Returns { summary, destroy() }.
+// to the viewer, but for `keyFiles: { notes }`, which puts a search box and tabs
+// for the key files and all of them over the list, and looks through that many
+// Markdown files for links to Onshape. Returns { summary, destroy() }.
 export function mountFiles(host, { entries, suggested }, options = {}) {
     const icons = iconSet(options.icons);
     host.classList.add('cad-root');
@@ -201,6 +204,7 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
 
     let current = null;
     let picked = null;
+    let sidebar = null;
     const rows = new Map();
     // How to open each folder, by its path.
     const folders = new Map();
@@ -213,6 +217,7 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         picked = rows.get(entry);
         picked.classList.add('is-selected');
         picked.setAttribute('aria-current', 'true');
+        sidebar?.select(entry);
         current?.destroy();
         preview.hidden = false;
         current = previewEntry(preview, entry, options);
@@ -258,6 +263,10 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         }
     }
     render(foldersOf(entries), list, []);
+    if (options.keyFiles) {
+        const can = (entry) => Boolean(howShown(entry));
+        sidebar = filesSidebar(pane, list, { entries, suggested, icons, show, can, sizeText, notes: options.keyFiles.notes ?? 0 });
+    }
 
     const count = entries.filter(canPreview).length;
     status.textContent = !entries.length ? 'The archive is empty.' : count ? '' : 'Nothing in here this preview can show.';
@@ -267,7 +276,7 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         show(suggested);
         // In a long list, down to its row. (Only the list: scrollIntoView would
         // move the page it is on too.)
-        const row = rows.get(suggested).getBoundingClientRect();
+        const row = (sidebar?.row ?? rows.get(suggested)).getBoundingClientRect();
         const space = pane.getBoundingClientRect();
         if (row.bottom > space.bottom) pane.scrollTop += row.top - space.top - space.height / 3;
     }
@@ -281,6 +290,7 @@ export function mountFiles(host, { entries, suggested }, options = {}) {
         ].filter(Boolean).join(' · '),
         destroy() {
             current?.destroy();
+            sidebar?.destroy();
             box.remove();
         },
     };

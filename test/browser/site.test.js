@@ -346,7 +346,7 @@ describe('opening repos', () => {
     const FILES = { 'cad/box.step': stepBox([10, 20, 30]), 'cad/deep/er/box.stl': stlBox([1, 2, 3]), 'print/box.stl': stlBox([10, 20, 30]), 'readme.md': words('# Box\n\n![A box](cad/box.svg)'), 'cad/box.svg': words('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>') };
 
     for (const link of ['https://github.com/o/r', 'https://github.com/o/r.git', 'git@github.com:o/r.git']) {
-        test(`${link} lists its files, and downloads only what is opened`, async () => {
+        test(`${link} lists its files, and downloads only its notes and what is opened`, async () => {
             const page = await visit();
             await onGitHub(page, FILES, { submodules: 2 });
             await paste(page, link);
@@ -356,10 +356,12 @@ describe('opening repos', () => {
             assert.match(await summary(page), /^5 files · .+ to preview · 2 submodules left out$/);
             assert.equal(await page.locator('.cad-files-row.is-selected .cad-files-name').textContent(), 'box.step');
             const raw = () => page.asked.filter((url) => url.startsWith('https://raw.')).map((url) => url.split('/HEAD/')[1]);
-            assert.deepEqual(raw(), ['cad/box.step']);
+            // (The notes are looked through for links to Onshape.)
+            await page.waitForFunction(() => performance.getEntriesByName('https://raw.githubusercontent.com/o/r/HEAD/readme.md').length);
+            assert.deepEqual(raw().sort(), ['cad/box.step', 'readme.md']);
             await page.locator('.cad-files').getByText('readme.md').click();
             await page.waitForFunction(() => document.querySelector('.markdown img[alt="A box"]')?.naturalWidth === 40);
-            assert.deepEqual(raw(), ['cad/box.step', 'readme.md', 'cad/box.svg']);
+            assert.deepEqual(raw().sort(), ['cad/box.step', 'cad/box.svg', 'readme.md']);
             assert.deepEqual(page.asked.filter((url) => url.includes('/proxy')), []);
             // The address opens it again.
             assert.equal(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('url'), link);
@@ -435,6 +437,7 @@ describe('opening repos', () => {
         const many = Object.fromEntries(Array.from({ length: 9000 }, (_, k) => [`parts/${k % 30}/bin ${k % 7}/part ${k}.stl`, stlBox([1, 2, 3])]));
         await onGitHub(page, many, { truncated: true });
         await paste(page, 'https://github.com/o/r');
+        await page.getByRole('tab', { name: 'All files' }).click();
         const folder = page.locator('.cad-files-folder', { has: page.locator('summary', { hasText: /^bin 0$/ }) }).last();
         await folder.waitFor();
         assert.match(await summary(page), /^9000 files · .* · too many files to list them all, so paste a folder's address$/);

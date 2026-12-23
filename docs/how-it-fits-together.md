@@ -16,6 +16,7 @@ Each part knows only the one above it. atlantis uses `viewer/` with its own page
 
 - `viewer.js`: one design in the canvas, from its opening to `destroy()`
 - `files.js`: a list of files with a preview of the picked one, for zips and folders, and previews of text and pictures
+- `files-sidebar.js`: the search box and tabs over that list, when a page asks for them. `key-files.js` picks the key files by name, folder and size, after Hack Club's [fart](https://github.com/hackclub/fart), and `onshape.js` finds links to Onshape in Markdown
 - `programs.js`: what the viewer says about each kind of file, and which kinds there are
 - `markup.js`, `icons.js`, `theme.js`, `light.js`, `shade.js`, `section.js`: its parts, icons, 3D colours, lighting, the darkening of corners and the face a section leaves
 - `objects.js`, `tree.js`, `text.js`, `dom.js`, `progress.js`: what those are built with

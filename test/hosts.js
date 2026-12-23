@@ -52,6 +52,7 @@ async function open(address, colorScheme, name) {
         // Something to look at, if nothing has opened by itself: the first
         // design in the list, or else the first file there is.
         if (!await page.locator('.cad-files-row.is-selected').count()) {
+            await page.getByRole('tab', { name: 'All files' }).click({ timeout: 5000 }).catch(() => {});
             for (const kind of [/\.(fcstd|step|stl|3mf|f3d)$/i, /\.md$/i]) {
                 const row = page.locator('button.cad-files-file').filter({ has: page.locator('.cad-files-name', { hasText: kind }) }).first();
                 if (!await row.count()) continue;

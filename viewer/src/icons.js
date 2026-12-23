@@ -107,6 +107,18 @@ const files = {
     file: SVG(part('M3.5 1.5h6l3 3v10h-9z') + way('M9.5 1.5v3h3')),
     design: SVG(part('M3.5 1.5h6l3 3v10h-9z') + hot('M5.5 7.5h5v4.5h-5z')),
     download: line('M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10'),
+    // The kinds of file, in a list of the key ones.
+    notes: line('M8 4C6.5 2.8 4.5 2.5 2 2.5v10c2.5 0 4.5.3 6 1.5 1.5-1.2 3.5-1.5 6-1.5v-10c-2.5 0-4.5.3-6 1.5zM8 4v10'),
+    model: line('M8 2l5.5 3v6L8 14l-5.5-3V5zM2.5 5 8 8l5.5-3M8 8v6'),
+    board: line('M4 4h8v8H4zM6.5 6.5h3v3h-3zM6 4V2M10 4V2M6 14v-2M10 14v-2M4 6H2M4 10H2M14 6h-2M14 10h-2'),
+    gerber: line('M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3'),
+    archive: line('M2 3h12v3H2zM3 6v7.5h10V6M6.5 9h3'),
+    table: line('M2.5 2.5h11v11h-11zM2.5 6h11M2.5 9.7h11M6.5 2.5v11'),
+    document: line('M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M6 8h4M6 11h4'),
+    code: line('M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.5 2.5l-3 11'),
+    picture: line('M2.5 3h11v10h-11zM2.5 11l3.5-3.5 2.5 2.5 2-2 3 3', '<circle cx="10.5" cy="5.8" r="1" fill="currentColor"/>'),
+    outside: line('M7 3.5H3v9.5h9.5V9M9.5 2.5h4v4M13.5 2.5 7.5 8.5'),
+    search: line('M10.2 10.2 14 14', '<circle cx="6.8" cy="6.8" r="4.3" fill="none" stroke="currentColor" stroke-width="1.3"/>'),
 };
 
 export function iconSet(own = {}) {

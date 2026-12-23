@@ -214,6 +214,15 @@ function readerOf({ address, lfs }, { path, bytes }, ask) {
     };
 }
 
+// Notes are read for their links and then shown, which is one download.
+function kept(read) {
+    let bytes = null;
+    return (options) => {
+        bytes ??= read(options).catch((error) => { bytes = null; throw error; });
+        return bytes;
+    };
+}
+
 // { title, files, note }: the files as filesPlugin takes them, and what to add
 // to the line about them.
 export async function fetchRepo(repo, options) {
@@ -261,7 +270,10 @@ async function list(repo, { signal, onProgress = () => {}, onCount = () => {}, g
     if (!files.length) throw new LinkError(folder ? MISSING : 'That repo has no files.');
     return {
         title: [repo.project, folder].filter(Boolean).join('/'),
-        files: files.map((file) => ({ path: file.path.slice(base.length), size: sizeOf(file), remote: true, bytes: readerOf(found, file, ask) })),
+        files: files.map((file) => {
+            const read = readerOf(found, file, ask);
+            return { path: file.path.slice(base.length), size: sizeOf(file), remote: true, bytes: /\.(md|markdown|mdx)$/i.test(file.path) ? kept(read) : read };
+        }),
         note: [
             found.cut && "too many files to list them all, so paste a folder's address",
             found.left && `${found.left} submodule${found.left === 1 ? '' : 's'} left out`,

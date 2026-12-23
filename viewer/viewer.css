@@ -910,6 +910,111 @@ html.cad-locked { overflow: hidden; }
 }
 .cad-root button.cad-file-save:hover:not(:disabled) { color: var(--cad-pick-line); background: none; }
 
+/* The search box and tabs over the list, which stay while it scrolls, and the
+   key files in groups. */
+.cad-root .cad-files-pane.has-search { padding-top: 0; }
+.cad-root .cad-files-head {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(6 * var(--px));
+    padding: calc(8 * var(--px));
+    background: var(--cad-panel-solid);
+    border-bottom: 1px solid var(--cad-line-soft);
+}
+.cad-root .cad-files-search {
+    display: flex;
+    flex: 1 1 calc(150 * var(--px));
+    align-items: center;
+    gap: calc(6 * var(--px));
+    min-width: 0;
+    height: calc(28 * var(--px));
+    padding: 0 calc(8 * var(--px));
+    border: 1px solid var(--cad-line);
+    border-radius: 3px;
+    color: var(--cad-ink-2);
+    cursor: text;
+}
+.cad-root .cad-files-search:focus-within { border-color: var(--cad-pick-line); }
+.cad-root .cad-files-search svg { flex: none; width: calc(15 * var(--px)); height: calc(15 * var(--px)); }
+.cad-root .cad-files-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    font-size: calc(12.5 * var(--px));
+    color: var(--cad-ink);
+    background: none;
+    border: 0;
+    outline: 0;
+}
+.cad-root .cad-files-search input::placeholder { color: var(--cad-ink-2); opacity: 1; }
+/* (A phone zooms in on a box with smaller text than this.) */
+@media (pointer: coarse) { .cad-root .cad-files-search input { font-size: 16px; } }
+.cad-root .cad-files-tabs {
+    display: flex;
+    flex: 1 1 calc(150 * var(--px));
+    height: calc(28 * var(--px));
+    border: 1px solid var(--cad-line);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.cad-root .cad-files-tabs[hidden] { display: none; }
+.cad-root button.cad-files-tab {
+    flex: 1;
+    padding: 0 calc(6 * var(--px));
+    font: inherit;
+    font-size: calc(12.5 * var(--px));
+    font-weight: 600;
+    color: var(--cad-ink-2);
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.cad-root button.cad-files-tab:hover { background: var(--cad-hover); }
+.cad-root button.cad-files-tab[aria-selected="true"] { color: var(--cad-panel-solid); background: var(--cad-ink); }
+.cad-root button.cad-files-tab:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: -2px; }
+
+.cad-root .cad-files-list { list-style: none; margin: 0; padding: 0; }
+.cad-root .cad-files-group { padding: calc(8 * var(--px)) 0 calc(6 * var(--px)); }
+.cad-root .cad-files-group[hidden] { display: none; }
+.cad-root .cad-files-group + .cad-files-group { border-top: 1px solid var(--cad-line-soft); }
+.cad-root .cad-files-title {
+    margin: 0 0 calc(3 * var(--px));
+    padding: 0 calc(12 * var(--px));
+    font-size: calc(11 * var(--px));
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cad-ink-2);
+}
+.cad-root .cad-files-key { min-height: calc(26 * var(--px)); text-decoration: none; }
+.cad-root .cad-files-key svg { color: var(--cad-ink-2); }
+.cad-root .cad-files-key .cad-files-size { flex: none; }
+.cad-root .cad-files-label { flex: 0 1 auto; min-width: 0; }
+.cad-root .cad-files-label .cad-files-name { display: flex; }
+.cad-root .cad-files-stem { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.cad-root .cad-files-ending { flex: none; }
+.cad-root .cad-files-link .cad-files-name { display: block; }
+.cad-root .cad-files-key:has(.cad-files-sub) { padding-top: calc(3 * var(--px)); padding-bottom: calc(3 * var(--px)); }
+.cad-root .cad-files-sub { display: block; overflow: hidden; font-size: calc(11 * var(--px)); line-height: 1.3; color: var(--cad-ink-2); text-overflow: ellipsis; }
+.cad-root .cad-files-link svg:last-child { margin-left: auto; }
+.cad-root button.cad-files-more {
+    padding: calc(3 * var(--px)) calc(12 * var(--px));
+    font: inherit;
+    font-size: calc(11.5 * var(--px));
+    color: var(--cad-ink-2);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.cad-root button.cad-files-more[hidden] { display: none; }
+.cad-root button.cad-files-more:hover { color: var(--cad-ink); text-decoration: underline; }
+.cad-root button.cad-files-more:focus-visible { outline: 2px solid var(--cad-pick-line); outline-offset: -2px; }
+
 /* A text file from the archive, as it is. */
 .cad-root .cad-file-image {
     display: flex;

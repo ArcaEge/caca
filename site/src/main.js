@@ -14,6 +14,10 @@ const start = at('start');
 const view = at('view');
 const statusRow = at('status');
 const statusLink = at('status-link');
+// How many Markdown files to look through for links to Onshape: a repo's are
+// each a download.
+const NOTES = 500;
+const REPO_NOTES = 30;
 
 const unc = createUnc({ plugins: [filesPlugin], occtBase: new URL('occt/', document.baseURI).href });
 
@@ -125,7 +129,7 @@ async function show(files, signal, repo = null) {
         shown = previewEntry(view, one, { ...options, onSummary: (text) => bar(one.name, text) });
         return;
     }
-    const list = mountFiles(view, repo ? { ...found, suggested: firstOf(found) } : found, options);
+    const list = mountFiles(view, repo ? { ...found, suggested: firstOf(found) } : found, { ...options, keyFiles: { notes: repo ? REPO_NOTES : NOTES } });
     resizable(view.querySelector('.cad-files'));
     shown = list;
     if (repo) {
