@@ -10,7 +10,7 @@
 > [!WARNING]
 > this is entirely vibecoded, do with that what you will. no promises on quality, I just needed a quick tool
 
-Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, from a link or from a repo. Supports loading bodies, timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view.
+Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, from a link or from a repo. Supports loading bodies, timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view. Uses [unc](https://github.com/ArcaEge/unc) to read + parse the files and compute timeline operations, this acts as the frontend to that.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/viewer-dark.png">
@@ -25,8 +25,6 @@ Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, 
 | ![A zip's readme laid out, with a table, a callout and code in colours](docs/images/markdown.png) Read its notes | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/start-dark.png"><img alt="The start page, with a bracket drawn in dashed lines and its sizes" src="docs/images/start.png"></picture> Drop a file in, or paste a link |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/code-dark.png"><img alt="A sketch for an Arduino, with its lines numbered and in colours" src="docs/images/code.png"></picture> Read its code | ![Two gears, lit like a studio](docs/images/gears.png) Turn it around |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/repo-dark.png"><img alt="caca's own repo, with its files listed beside the bracket from it" src="docs/images/repo.png"></picture> Look through a git repo | |
-
-[unc](https://github.com/ArcaEge/unc) reads the files. This draws them.
 
 ## Run it
 
@@ -63,6 +61,8 @@ npm install
 npm run dev
 ```
 
-[AGENTS.md](AGENTS.md) says where things are, and [docs/how-it-fits-together.md](docs/how-it-fits-together.md) why.
+### Vibecoding
 
-GPL-3.0.
+You like vibecoding? I won't judge, this entire thing is vibecoded. Here's some docs to point your agent at:
+
+[AGENTS.md](AGENTS.md) says where things are, and [docs/how-it-fits-together.md](docs/how-it-fits-together.md) why.
