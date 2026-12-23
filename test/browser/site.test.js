@@ -759,7 +759,8 @@ describe('the look', () => {
             await page.waitForFunction(() => window.when[6]);
             await page.getByRole('button', { name: 'Pause' }).click();
             const took = await page.evaluate(() => window.when[6] - window.when[3]);
-            await page.getByRole('button', { name: 'To the end (End)' }).click();
+            await page.locator('.cad-marker').focus();
+            await page.keyboard.press('End');
             return took;
         };
         await timed();
