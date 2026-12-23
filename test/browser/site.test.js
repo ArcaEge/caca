@@ -973,6 +973,97 @@ describe('the look', () => {
         assert.deepEqual(await on('Body1'), [true]);
         await page.close();
     });
+    test('the selected, or all that is shown, is saved as a file, as it is at the marker', async () => {
+        const page = await viewerPage();
+        // A design whose own export only says what it was given.
+        await page.evaluate(async (stl) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            const open = async () => {
+                const design = await createUnc().open(new File([new Uint8Array(stl)], 'box.stl'));
+                const [first] = design.components;
+                const [body] = first.bodies;
+                const named = (...names) => names.map((name) => ({ ...body, name, hidden: name === 'Body2' }));
+                first.bodies = named('Body1', 'Body2');
+                design.components.push({ ...first, name: 'Lid', bodies: named('Lid1', 'Lid2') }, { ...first, name: 'Pin', parent: 1, bodies: named('Pin1') });
+                design.name = 'Box / with a lid';
+                design.timeline = ['One', 'Two', 'Three'].map((name) => ({ name, kind: 'extrude' }));
+                const early = { ...body, name: 'Early', of: first.bodies[0] };
+                design.rollback = async (count) => ({ bodies: count ? [{ component: 0, body: early }] : [], replaces: () => true });
+                design.export = async (parts, format, { name, signal, onProgress }) => {
+                    onProgress({ done: 0, total: 1 });
+                    if (window.slow) await new Promise((_, stop) => { signal.addEventListener('abort', () => { window.stopped = true; stop(signal.reason); }); });
+                    if (window.broken) throw new Error('there is nothing to write');
+                    const text = JSON.stringify([format, name, parts.map((part) => [part.name, part.bodies.map((one) => one.name)])]);
+                    return { blob: new Blob([text]), extension: format, flat: format === 'step' ? parts[0].bodies.slice(0, 1) : [] };
+                };
+                return design;
+            };
+            mount(document.getElementById('now'), { open });
+        }, [...stlBox([10, 20, 30])]);
+        const name = (label) => page.locator('#now .cad-name', { hasText: new RegExp(`^${label}(:1)?$`) });
+        const opener = page.locator('#now .cad-tool', { hasText: 'Export' });
+        const menu = page.locator('#now [data-cad-export-menu]');
+        const note = page.locator('#now .cad-export-note');
+        const saved = async (press) => {
+            const [download] = await Promise.all([page.waitForEvent('download'), press()]);
+            return [download.suggestedFilename(), JSON.parse(await readFile(await download.path(), 'utf8'))];
+        };
+        const fromMenu = (label) => saved(async () => { await opener.click(); await menu.getByRole('menuitem', { name: label }).click(); });
+        await name('Pin1').waitFor();
+
+        // Nothing selected: all that is shown.
+        await opener.click();
+        assert.equal(await menu.locator('.cad-menu-title').textContent(), 'All shown: 4 bodies');
+        await picture(page, 'export');
+        await page.keyboard.press('Escape');
+        const [file, given] = await fromMenu('STEP');
+        assert.equal(file, 'Box _ with a lid.step');
+        assert.deepEqual(given, ['step', 'Box / with a lid', [['Box / with a lid', ['Body1']], ['Lid', ['Lid1', 'Lid2']], ['Pin', ['Pin1']]]]);
+        assert.match(await note.textContent(), /^Saved 4 bodies as STEP\. 1 of them has flat faces only/);
+        // One body, and a component with the one inside it.
+        await name('Lid2').click();
+        await opener.click();
+        assert.equal(await menu.locator('.cad-menu-title').textContent(), 'Selected: 1 body');
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await fromMenu('STL'), ['Lid2.stl', ['stl', 'Lid2', [['Lid', ['Lid2']]]]]);
+        await name('Lid').click();
+        assert.deepEqual((await fromMenu('3MF'))[1][2], [['Lid', ['Lid1', 'Lid2']], ['Pin', ['Pin1']]]);
+        // Several, from the bar under the list; one that is hidden too.
+        await name('Body1').click();
+        await name('Body2').click({ modifiers: ['Shift'] });
+        const bar = page.locator('#now .cad-chosen');
+        await bar.getByRole('button', { name: 'Save the selected as a file' }).click();
+        await picture(page, 'export-several');
+        assert.deepEqual((await saved(() => bar.getByRole('button', { name: /3D printing/ }).first().click()))[1][2], [['Box / with a lid', ['Body1', 'Body2']]]);
+
+        // Rolled back, the body as it was then; one that isn't there yet can't be.
+        await page.locator('#now .cad-play-button').nth(1).click();
+        await page.locator('#now .cad-row.is-rolled').first().waitFor();
+        await name('Body1').click();
+        assert.deepEqual(await fromMenu('STEP'), ['Early (step 2).step', ['step', 'Early', [['Box / with a lid', ['Early']]]]]);
+        await name('Lid1').click();
+        await opener.click();
+        await menu.getByRole('menuitem', { name: 'STL' }).click();
+        assert.match(await note.textContent(), /isn't there yet at this step/);
+        await page.keyboard.press('Escape');
+        assert.equal(await note.isVisible(), false);
+
+        // One that takes a while can be stopped, and one that fails says why.
+        await name('Body1').click();
+        await page.evaluate(() => { window.slow = true; });
+        await opener.click();
+        await menu.getByRole('menuitem', { name: 'STEP' }).click();
+        assert.match(await note.textContent(), /^Making the STEP file/);
+        await note.locator('button').click();
+        assert.equal(await note.isVisible(), false);
+        assert.equal(await page.evaluate(() => window.stopped), true);
+        await page.evaluate(() => { window.slow = false; window.broken = true; });
+        await opener.click();
+        await menu.getByRole('menuitem', { name: 'STEP' }).click();
+        assert.match(await note.textContent(), /^Couldn't export: there is nothing to write\./);
+        await page.close();
+    });
     test('designs it refers to but does not draw are a closed folder', async () => {
         const page = await viewerPage();
         const names = Array.from({ length: 17 }, (_, k) => `Socket head cap screw with a long name, M3 x ${k + 6}`);

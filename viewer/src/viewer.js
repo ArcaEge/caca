@@ -5,6 +5,7 @@ import { measure } from '@arcaege/unc';
 import { choices } from './choices.js';
 import { componentSwitch } from './components.js';
 import { button, decorate, el, reicon, relabel, showText } from './dom.js';
+import { bodyCount, exporter, FORMATS, saveFile, toExport } from './exports.js';
 import { iconSet } from './icons.js';
 import { light } from './light.js';
 import { markup } from './markup.js';
@@ -81,6 +82,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         ['[data-cad-projection]', icons.tools.projection],
         ['[data-cad-up]', icons.tools.up],
         ['[aria-haspopup]:has(+ [data-cad-display-menu])', icons.tools.display],
+        ['[aria-haspopup]:has(+ [data-cad-export-menu])', icons.files.download],
         ['[aria-haspopup]:has(+ [data-cad-inspect-menu])', icons.tools.inspect],
     ]) decorate(host.querySelector(selector), icon, key);
     fullButton.hidden = !fullPage;
@@ -258,6 +260,24 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         const meshes = [];
         // Every drawn body and its object, for rolling the timeline back.
         const everyBody = [];
+        // Those drawn in their place while it is rolled back, and to which step.
+        let earlier = [];
+        let rolledStep = null;
+        // (One drawn for a step has no row to be chosen by.)
+        const whatIsSelected = () => { const several = chosen?.objects() || []; return several.length ? several : [selected].filter(Boolean); };
+        const canExport = Boolean(design.export && design.components?.some((component) => component.bodies.length || component.hidden?.length));
+        const exports = canExport ? exporter({ design, stage, step: () => rolledStep, escapes, signal: stop.signal, bodies() {
+            const listed = ({ component, body, object }) => ({ component, body, shown: isShown(object), rolled: rolledBodies.has(object) });
+            const picked = whatIsSelected().map((object) => {
+                const one = [...everyBody, ...earlier].find((each) => each.object === object);
+                if (one) return one;
+                // A component, and those inside it.
+                const own = componentGroups.indexOf(object);
+                const inside = (index) => index === own || (design.components[index].parent > 0 && inside(design.components[index].parent));
+                return { components: new Set(design.components.map((_, index) => index).filter(inside)) };
+            });
+            return toExport(picked, everyBody.map(listed), earlier.map(listed));
+        } }) : null;
         // What a click can land on: shown, not cut away by a section, and
         // inside what is isolated. The section and isolate code below set
         // the last two.
@@ -1134,8 +1154,9 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         // is anything to put in it.
         // What a row shows and hides, for the choice of several. A body that the
         // timeline has rolled away stays away, and is as asked once it is back.
-        const switchOf = (object, node) => ({
+        const switchOf = (object, node, seen = object) => ({
             get on() { return rolledBodies.has(object) ? rolledBodies.get(object) : object.visible; },
+            get there() { return isShown(seen); },
             show(on) {
                 if (rolledBodies.has(object)) rolledBodies.set(object, on);
                 else object.visible = on;
@@ -1155,7 +1176,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                     if (body.hidden && !allHidden) object.visible = false;
                     bodies.add(object);
                     meshes.push(object.children[0]);
-                    everyBody.push({ body, object });
+                    everyBody.push({ component: componentGroups.indexOf(group), body, object });
                 }
                 const node = setLeaf(entry({ label: name, icon: icons.tree.body, object, onChange: changed, off: !body, offTitle: app.hiddenNote(name),
                     onSelect: object ? () => select(object) : null }));
@@ -1206,7 +1227,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
                 const node = entry({ label: component.label || `${name}:${copies.get(name)}`, icon: icons.tree.component, object: switches[index], onChange: changed,
                     onSelect: () => select(group), open: false });
                 rows.set(group, node.row);
-                showing.set(node.row, switchOf(switches[index], node));
+                showing.set(node.row, switchOf(switches[index], node, group));
                 // A component inside another sits under it.
                 const holder = component.parent ? componentNodes[component.parent] : null;
                 (holder || root.children).append(node.item);
@@ -1222,7 +1243,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         });
         if (design.loadSketches) lateSketches = sketchesLater(componentGroups[0] || model, root.children);
         host.querySelector('[data-cad-tree]').replaceChildren(tree);
-        chosen = choices({ tree, pane: host.querySelector('[data-cad-tree]').parentElement, rows, showing, selected: () => selected, select, changed, escapes, signal: stop.signal });
+        chosen = choices({ tree, pane: host.querySelector('[data-cad-tree]').parentElement, rows, showing, selected: () => selected, select, changed, formats: canExport ? FORMATS : [], save: (format) => exports.save(format), escapes, signal: stop.signal });
         // Designs it uses that aren't drawn: closed, as there can be a lot.
         if (design.references.length) {
             const folder = entry({ label: 'References, not drawn', icon: icons.tree.folder, open: false, note: String(design.references.length) });
@@ -1620,6 +1641,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         tools.querySelector('[data-cad-fit]').addEventListener('click', () => fit());
         upButton.addEventListener('click', () => { zUp = !zUp; fit(); });
         tools.querySelectorAll('[data-cad-scene]').forEach((b) => { b.hidden = false; });
+        tools.querySelector('[data-cad-export-menu]').parentElement.hidden = !canExport;
 
         // ---- display styles, section and overhang analysis, isolate ----
         // The body materials are patched once, the first time any of these
@@ -1749,6 +1771,17 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             return item;
         }
 
+        // The kinds of file to save it as, under what would be saved.
+        if (canExport) {
+            const exportMenu = tools.querySelector('[data-cad-export-menu]');
+            const heading = el('span', 'cad-menu-title');
+            exportMenu.append(heading);
+            for (const [id, label, title] of FORMATS) menuItem(exportMenu, label, 'menuitem', () => exports.save(id), title);
+            exportMenu.previousElementSibling.addEventListener('click', () => {
+                heading.textContent = `${whatIsSelected().length ? 'Selected' : 'All shown'}: ${bodyCount(exports.count())}`;
+            });
+        }
+
         // The ways to draw it.
         const displayMenu = tools.querySelector('[data-cad-display-menu]');
         const STYLES = [
@@ -1789,13 +1822,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             render();
             out.toBlob((blob) => {
                 if (!blob) return;
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(blob);
-                link.download = `${(design.name || design.rootName || 'design').replace(/[\\/:*?"<>|]+/g, '_')}.png`;
-                document.body.append(link);
-                link.click();
-                link.remove();
-                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                saveFile(blob, `${design.name || design.rootName || 'design'}.png`);
             }, 'image/png');
         }
 
@@ -2551,7 +2578,9 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             }
             changed();
         }
-        function rollBodies(list, replaces) {
+        // `step` is the one the marker is at, or null at the end.
+        function rollBodies(list, replaces, step = null) {
+            rolledStep = step;
             for (const object of rolledObjects) {
                 object.removeFromParent();
                 const at = meshes.indexOf(object.children[0]);
@@ -2559,6 +2588,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
                 object.traverse((part) => { part.geometry?.dispose(); part.material?.dispose(); });
             }
             rolledObjects.length = 0;
+            earlier = [];
             for (const [object, was] of rolledBodies) {
                 object.visible = was;
                 rows.get(object)?.classList.remove('is-rolled');
@@ -2580,6 +2610,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
                     if (body.hidden && !allOff) object.visible = false;
                     (componentGroups[component] || model).add(object);
                     rolledObjects.push(object);
+                    earlier.push({ component, body, object });
                     meshes.push(object.children[0]);
                 }
             }
@@ -2902,7 +2933,7 @@ if (uOverhang > 0.5 && gl_FrontFacing) {
             try {
                 const state = await design.rollback(at);
                 if (destroyed || mine !== token) return false;
-                viewer.rollBodies(state.bodies, state.replaces);
+                viewer.rollBodies(state.bodies, state.replaces, at);
                 say(state.note ? `${where} ${state.note}` : where);
                 return true;
             } catch (error) {

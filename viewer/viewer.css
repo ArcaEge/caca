@@ -157,6 +157,10 @@ html.cad-locked { overflow: hidden; }
 .cad-root .cad-chosen[hidden] { display: none; }
 .cad-root .cad-chosen-count { flex: 1; font-weight: 600; }
 
+.cad-root .cad-chosen { flex-wrap: wrap; }
+.cad-root .cad-chosen-kinds { display: flex; flex-basis: 100%; align-items: center; gap: calc(4 * var(--px)); }
+.cad-root .cad-chosen-kinds[hidden] { display: none; }
+
 .cad-root .cad-chosen-button {
     padding: calc(2 * var(--px)) calc(8 * var(--px));
     border: 1px solid var(--cad-line);
@@ -368,6 +372,26 @@ html.cad-locked { overflow: hidden; }
     pointer-events: none;
 }
 .cad-root .cad-step-note[hidden] { display: none; }
+/* How an export is going, and what came of it. */
+.cad-root .cad-export-note {
+    position: absolute;
+    z-index: 4;
+    right: calc(8 * var(--px));
+    bottom: calc(8 * var(--px));
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--px));
+    box-sizing: border-box;
+    max-width: min(340 * var(--px), calc(100cqw - 16 * var(--px)));
+    padding: calc(5 * var(--px)) calc(6 * var(--px)) calc(5 * var(--px)) calc(10 * var(--px));
+    border: 1px solid var(--cad-line);
+    border-radius: 4px;
+    background: var(--cad-panel-solid);
+    box-shadow: var(--cad-shadow);
+    color: var(--cad-ink);
+    font-size: calc(12 * var(--px));
+}
+.cad-root .cad-export-note[hidden] { display: none; }
 .cad-root .cad:has(.cad-marker) .cad-browser { max-height: calc(100% - 52 * var(--px)); }
 @container cad-stage (min-width: 641px) {
     .cad-root .cad-panels:has(> .cad-dialog:not([hidden])) ~ .cad-step-note { max-width: min(420 * var(--px), calc(100cqw - 304 * var(--px))); }

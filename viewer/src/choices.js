@@ -6,8 +6,10 @@ import { button, el } from './dom.js';
 // selects just the one, which `selected()` gives and `select(object)` sets.
 //
 // `rows` has each object's row and `showing` what a row shows and hides: its
-// { get on, show(on) }. `changed()` is told once when several have changed.
-export function choices({ tree, pane, rows, showing, selected, select, changed, escapes, signal }) {
+// { get on, get there, show(on) }, `there` being whether it can be seen. `changed()` is told once when several have changed.
+// `formats`, where there are any, are the [id, name, title] of the kinds of file
+// they can be saved as, by `save(id)`.
+export function choices({ tree, pane, rows, showing, selected, select, changed, formats = [], save, escapes, signal }) {
     const chosen = new Set();
     // The row that a range starts at.
     let from = null;
@@ -24,6 +26,27 @@ export function choices({ tree, pane, rows, showing, selected, select, changed, 
         return one;
     };
     bar.append(count, act('Show', 'Show the selected (V)', true), act('Hide', 'Hide the selected (V)', false));
+    if (formats.length) {
+        // A second line with the kinds of file.
+        const kinds = el('span', 'cad-chosen-kinds', 'Export as');
+        kinds.id = `cad-kinds-${Math.random().toString(36).slice(2)}`;
+        kinds.hidden = true;
+        const opener = button('cad-chosen-button', '', 'Save the selected as a file');
+        opener.textContent = 'Export';
+        opener.setAttribute('aria-expanded', 'false');
+        opener.setAttribute('aria-controls', kinds.id);
+        opener.addEventListener('click', () => {
+            kinds.hidden = !kinds.hidden;
+            opener.setAttribute('aria-expanded', String(!kinds.hidden));
+        });
+        for (const [id, label, title] of formats) {
+            const one = button('cad-chosen-button', '', title);
+            one.textContent = label;
+            one.addEventListener('click', () => save(id));
+            kinds.append(one);
+        }
+        bar.append(opener, kinds);
+    }
     pane.append(bar);
 
     function mark(next) {
@@ -34,10 +57,10 @@ export function choices({ tree, pane, rows, showing, selected, select, changed, 
         count.textContent = `${chosen.size} selected`;
     }
 
-    // Several, or one that is hidden, are chosen here; one that is shown is
+    // Several, or one that can't be seen, are chosen here; one that is shown is
     // selected as a click on it would.
     function choose(next) {
-        const only = next.length === 1 && showing.get(next[0]).on ? objectOf(next[0]) : null;
+        const only = next.length === 1 && showing.get(next[0]).there ? objectOf(next[0]) : null;
         select(only);
         mark(only ? [] : next);
     }
@@ -78,7 +101,10 @@ export function choices({ tree, pane, rows, showing, selected, select, changed, 
             choose(now.includes(row) ? now.filter((one) => one !== row) : [...now, row]);
         } else {
             from = row;
-            return;
+            // One that can't be seen can't be picked up in the view, but can
+            // still be shown or exported.
+            if (showing.get(row).there) return;
+            choose([row]);
         }
         event.preventDefault();
         event.stopPropagation();
@@ -95,6 +121,8 @@ export function choices({ tree, pane, rows, showing, selected, select, changed, 
     });
 
     return {
+        // The objects of what is selected.
+        objects: () => current().map(objectOf),
         // Something else was selected.
         clear: () => { if (chosen.size) mark([]); },
         // Hides what is selected, or shows it if none of it is shown. Whether
