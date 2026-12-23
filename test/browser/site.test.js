@@ -930,6 +930,25 @@ describe('the look', () => {
         assert.deepEqual(await on('Body1'), [true]);
         await page.close();
     });
+    test('designs it refers to but does not draw are a closed folder', async () => {
+        const page = await viewerPage();
+        const names = Array.from({ length: 17 }, (_, k) => `Socket head cap screw with a long name, M3 x ${k + 6}`);
+        await page.evaluate(async ({ stl, names: references }) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            const open = async () => ({ ...await createUnc().open(new File([new Uint8Array(stl)], 'box.stl')), references });
+            mount(document.getElementById('now'), { open });
+        }, { stl: [...stlBox([10, 20, 30])], names });
+        const row = page.locator('#now .cad-row', { hasText: 'References, not drawn' });
+        await row.waitFor();
+        assert.equal(await row.locator('.cad-count').textContent(), '17');
+        assert.equal(await page.getByText(names[0]).isVisible(), false);
+        await page.getByRole('button', { name: 'Expand References, not drawn' }).click();
+        assert.equal(await page.getByText(names[0]).isVisible(), true);
+        assert.equal(await page.getByText(names[16]).count(), 1);
+        await picture(page, 'references');
+        await page.close();
+    });
     test('the viewer on a phone', async () => {
         const page = await visit(home, { viewport: { width: 390, height: 844 } });
         await page.setInputFiles('#files', file('box.stl', stlBox([10, 20, 30])));

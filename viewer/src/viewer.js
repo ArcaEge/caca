@@ -1223,8 +1223,16 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         if (design.loadSketches) lateSketches = sketchesLater(componentGroups[0] || model, root.children);
         host.querySelector('[data-cad-tree]').replaceChildren(tree);
         chosen = choices({ tree, pane: host.querySelector('[data-cad-tree]').parentElement, rows, showing, selected: () => selected, select, changed, escapes, signal: stop.signal });
+        // Designs it uses that aren't drawn: closed, as there can be a lot.
         if (design.references.length) {
-            host.querySelector('[data-cad-tree]').append(el('p', 'cad-note', `References ${design.references.join(', ')} (not drawn).`));
+            const folder = entry({ label: 'References, not drawn', icon: icons.tree.folder, open: false, note: String(design.references.length) });
+            for (const name of design.references) {
+                const node = setLeaf(entry({ label: name, icon: icons.tree.component }));
+                node.item.classList.add('is-off');
+                node.row.title = name;
+                folder.children.append(node.item);
+            }
+            root.children.append(folder.item);
         }
 
         // Y up or Z up, as the design's modelling orientation says (Z up when
