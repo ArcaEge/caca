@@ -242,6 +242,7 @@ html.cad-locked { overflow: hidden; }
     align-items: center;
     justify-content: center;
     gap: calc(10 * var(--px));
+    margin: 0;
     padding: calc(20 * var(--px)) calc(20 * var(--px)) calc(20 * var(--px)) calc(250 * var(--px));
     text-align: center;
     font-size: calc(13 * var(--px));
