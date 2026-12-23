@@ -6,7 +6,8 @@ import { button, el } from './dom.js';
 // selects just the one, which `selected()` gives and `select(object)` sets.
 //
 // `rows` has each object's row and `showing` what a row shows and hides: its
-// { get on, get there, show(on) }, `there` being whether it can be seen. `changed()` is told once when several have changed.
+// { get on, get there, show(on) }, `there` being whether it can be seen.
+// `changed()` is told once when several have changed.
 // `formats`, where there are any, are the [id, name, title] of the kinds of file
 // they can be saved as, by `save(id)`.
 export function choices({ tree, pane, rows, showing, selected, select, changed, formats = [], save, escapes, signal }) {
@@ -82,8 +83,9 @@ export function choices({ tree, pane, rows, showing, selected, select, changed, 
         if (!showing.has(row)) return;
         const pressed = event.target.closest('button');
         if (pressed) {
-            // The switch of one of several is the switch of them all.
-            if (!pressed.classList.contains('cad-bulb') || chosen.size < 2 || !chosen.has(row)) return;
+            // The switch of one of several is the switch of them all, and what
+            // is selected stays so when it is hidden.
+            if (!pressed.classList.contains('cad-bulb') || !current().includes(row)) return;
             event.stopPropagation();
             showAll(!showing.get(row).on);
             return;

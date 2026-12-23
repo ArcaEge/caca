@@ -971,6 +971,20 @@ describe('the look', () => {
         assert.deepEqual(await on('Body1'), [false]);
         await page.keyboard.press('v');
         assert.deepEqual(await on('Body1'), [true]);
+        // A hidden one is selected by a click like any other, and one that is
+        // selected stays so as its own switch hides it.
+        await bulb('Body1').click();
+        assert.deepEqual(await on('Body1', 'Body2'), [false, false]);
+        assert.deepEqual(await chosen(), ['Body1']);
+        await name('Body2').click();
+        assert.deepEqual(await chosen(), ['Body2']);
+        assert.equal(await bar.locator('.cad-chosen-count').textContent(), '1 selected');
+        await picture(page, 'select-hidden');
+        await bar.getByRole('button', { name: /^Show/ }).click();
+        assert.deepEqual(await on('Body1', 'Body2'), [false, true]);
+        assert.deepEqual(await chosen(), ['Body2']);
+        await name('Body3').click();
+        assert.deepEqual(await chosen(), ['Body3']);
         await page.close();
     });
     test('the selected, or all that is shown, is saved as a file, as it is at the marker', async () => {
