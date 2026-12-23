@@ -804,6 +804,49 @@ describe('the look', () => {
         assert.deepEqual(await labels('later'), now.filter((label) => label !== 'Play the history'));
         await page.close();
     });
+    test('a design made upside down stands on its base, and the button turns it', async () => {
+        const page = await viewerPage();
+        // A red post on a wide red foot, built downwards: the foot is at the top of Z.
+        await page.evaluate(async ({ post, foot }) => {
+            const { createUnc } = await import('@arcaege/unc');
+            const { mount } = await import('/viewer/src/index.js');
+            const [design, other] = await Promise.all([post, foot].map((stl) => createUnc().open(new File([new Uint8Array(stl)], 'box.stl'))));
+            const body = other.components[0].bodies[0];
+            for (const points of [body.triangles, body.edges]) for (let i = 0; i < points.length; i += 3) { points[i] -= 1.5; points[i + 1] -= 1.5; points[i + 2] += 4; }
+            design.components[0].bodies.push(body);
+            for (const each of design.components[0].bodies) each.color = [1, 0, 0];
+            mount(document.getElementById('now'), { open: async () => Object.assign(design, { upAxis: '-z' }) });
+        }, { post: [...stlBox([10, 10, 40])], foot: [...stlBox([40, 40, 5])] });
+        const button = page.locator('#now [data-cad-up]');
+        await button.waitFor();
+        // How much of the red is in the lower half of the red there is.
+        const lower = async () => page.evaluate(async (shot) => {
+            const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+            const canvas = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+            canvas.drawImage(picture, 0, 0);
+            const { data } = canvas.getImageData(0, 0, picture.width, picture.height);
+            const rows = Array.from({ length: picture.height }, (_, y) => {
+                let red = 0;
+                for (let x = 0; x < picture.width; x++) { const i = (y * picture.width + x) * 4; if (data[i] > 60 && data[i + 1] < data[i] * 0.4 && data[i + 2] < data[i] * 0.4) red++; }
+                return red;
+            });
+            const [first, last] = [rows.findIndex((n) => n > 3), rows.findLastIndex((n) => n > 3)];
+            const sum = (list) => list.reduce((a, b) => a + b, 0);
+            return sum(rows.slice(Math.round((first + last) / 2))) / sum(rows);
+        }, (await page.locator('#now canvas').first().screenshot()).toString('base64'));
+        const seen = [];
+        for (let k = 0; k < 4; k++) {
+            await page.waitForTimeout(300);
+            seen.push([await button.textContent(), await lower()]);
+            await button.click();
+        }
+        console.log('red in the lower half:', JSON.stringify(seen));
+        assert.deepEqual(seen.map(([label]) => label.trim()), ['-Z up', 'Z up', 'Y up', '-Z up']);
+        assert.ok(seen[0][1] > 0.6, `the foot isn't at the bottom: ${seen[0][1]}`);
+        assert.ok(seen[1][1] < 0.4, `the foot isn't at the top: ${seen[1][1]}`);
+        assert.equal(seen[3][1], seen[0][1]);
+        await page.close();
+    });
     test('a history of 1,300 steps keeps up with the marker', async () => {
         const page = await viewerPage();
         await page.evaluate(async (stl) => {

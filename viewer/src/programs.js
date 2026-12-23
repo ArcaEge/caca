@@ -68,6 +68,7 @@ const plain = (name, more = {}) => ({
     ...more,
 });
 const EXCHANGE = plain('a CAD program');
+const STEP = plain('a CAD program', { up: "Which axis points up (a guess, as STEP files don't say)" });
 
 const photo = (mime) => ({ label: 'Image', picture: mime });
 const text = (label = 'Text') => ({ label, text: true });
@@ -88,8 +89,8 @@ export const KINDS = {
     '.sldprt': { app: SOLIDWORKS },
     '.sldasm': { app: SOLIDWORKS },
     '.slddrw': { picture: 'saved' },
-    '.step': { app: EXCHANGE },
-    '.stp': { app: EXCHANGE },
+    '.step': { app: STEP },
+    '.stp': { app: STEP },
     '.igs': { app: EXCHANGE },
     '.iges': { app: EXCHANGE },
     '.brep': { app: EXCHANGE },

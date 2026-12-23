@@ -22,6 +22,7 @@ Each part knows only the one above it. atlantis uses `viewer/` with its own page
 - `programs.js`: what the viewer says about each kind of file, and which kinds there are
 - `markup.js`, `icons.js`, `theme.js`, `light.js`, `shade.js`, `section.js`: its parts, icons, 3D colours, lighting, the darkening of corners and the face a section leaves
 - `boards/`: circuit boards, see below. Loaded when one is opened
+- `up.js`: the turn that stands a design up, whichever axis is up in it, and what the up button goes through
 - `objects.js`, `tree.js`, `text.js`, `dom.js`, `progress.js`: what those are built with
 
 A page can serve `viewer/src` as it is with an import map, which is what atlantis does.

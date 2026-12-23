@@ -18,6 +18,7 @@ import { speedMenu } from './speed.js';
 import { byNumber, describeCurve, grouped, lengthText, plain, vector } from './text.js';
 import { onScreen, themeOf } from './theme.js';
 import { treeEntries } from './tree.js';
+import { standing, upLabel, waysUp } from './up.js';
 
 // The viewer for one design: the parts list floating over the canvas with a
 // switch on every body, sketch and folder, a move gizmo on whatever is
@@ -1256,10 +1257,11 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             root.children.append(folder.item);
         }
 
-        // Y up or Z up, as the design's modelling orientation says (Z up when
-        // the file doesn't say). The grid lies on the two other
+        // As the design's modelling orientation says, usually Z up or Y up (Z
+        // when the file doesn't say). The grid lies on the two other
         // axes, and the grid, the origin and the view cube always agree.
-        let zUp = design.upAxis !== 'y';
+        const ways = waysUp(design.upAxis);
+        let up = ways[0];
         const upButton = tools.querySelector('[data-cad-up]');
 
         // From the given direction (the view's, with up as up), or the home view.
@@ -1268,11 +1270,13 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             // Home is from above for a flat drawing (a DXF), else at an angle.
             const home = design.flat ? new THREE.Vector3(0, 1, 0.001) : new THREE.Vector3(1, 0.8, 1);
             const from = (direction instanceof THREE.Vector3 ? direction : home).clone().normalize();
-            model.rotation.x = zUp ? -Math.PI / 2 : 0;
+            const { turn, ground } = standing(up);
+            model.rotation.set(turn[0], 0, turn[1]);
             model.updateMatrixWorld(true);
             if (selected) placePivot();
-            grid.material.uniforms.otherColor.value.set(zUp ? colours.y : colours.z);
-            paint(upAxis.material, zUp ? 'z' : 'y');
+            grid.material.uniforms.xColor.value.set(colours[ground[0]]);
+            grid.material.uniforms.otherColor.value.set(colours[ground[1]]);
+            paint(upAxis.material, up.at(-1));
             model.updateMatrixWorld(true);
             // Only what is shown counts, so a stray construction line far
             // away in a hidden sketch doesn't shrink the model to a dot.
@@ -1298,7 +1302,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             camera.updateProjectionMatrix();
             controls.target.copy(sphere.center);
             controls.update();
-            relabel(upButton, zUp ? 'Z up' : 'Y up');
+            relabel(upButton, upLabel(up));
             // Framed while pulled apart: the exploded view keeps it framed.
             if (explode.on) explode.view = viewKey();
             render();
@@ -1494,8 +1498,9 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
             theme.repaint(cubeScene);
             paintCube();
             const grids = grid.material.uniforms;
-            grids.xColor.value.set(colours.x);
-            grids.otherColor.value.set(zUp ? colours.y : colours.z);
+            const { ground } = standing(up);
+            grids.xColor.value.set(colours[ground[0]]);
+            grids.otherColor.value.set(colours[ground[1]]);
             paintAnalysis();
             if (dressing) dress();
             render();
@@ -1639,7 +1644,7 @@ export function mount(host, { open, app = FUSION, icons: given, fullPage = true,
         setProjection(true);
 
         tools.querySelector('[data-cad-fit]').addEventListener('click', () => fit());
-        upButton.addEventListener('click', () => { zUp = !zUp; fit(); });
+        upButton.addEventListener('click', () => { up = ways[(ways.indexOf(up) + 1) % ways.length]; fit(); });
         tools.querySelectorAll('[data-cad-scene]').forEach((b) => { b.hidden = false; });
         tools.querySelector('[data-cad-export-menu]').parentElement.hidden = !canExport;
 
