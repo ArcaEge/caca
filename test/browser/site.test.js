@@ -1012,7 +1012,7 @@ describe('the look', () => {
         const fromMenu = (label) => saved(async () => { await opener.click(); await menu.getByRole('menuitem', { name: label }).click(); });
         // Components start closed.
         await name('Lid').waitFor();
-        await page.locator('#now .cad-row', { has: name('Lid') }).locator('.cad-caret').click();
+        await page.locator('#now .cad-row', { has: page.locator('.cad-name', { hasText: /^Lid(:1)?$/ }) }).locator('.cad-caret').click();
         await name('Lid2').waitFor();
 
         // Nothing selected: all that is shown.
