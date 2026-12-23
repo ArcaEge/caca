@@ -5,12 +5,12 @@
   </picture>
 </h1>
 
+**Cool Awesome CAD Audit**
+
 > [!WARNING]
 > this is entirely vibecoded, do with that what you will. no promises on quality, I just needed a quick tool
 
-Cool Awesome CAD Audit tool: drop in a CAD file and look inside it, in your browser.
-
-It opens Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, or from a link. Paste a git repo's address to look through the whole repo. You get the parts, the timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view. Files from your computer stay on it.
+Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, PLY, glTF, DXF and G-code files, on their own, in a folder or in a zip, from a link or from a repo. Supports loading bodies, timeline (played through, or the design at any step of it), measuring, sections, overhangs and an exploded view.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/viewer-dark.png">
