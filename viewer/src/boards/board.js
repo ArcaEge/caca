@@ -249,7 +249,6 @@ export function boardPane(host, { board, measures = true, colours, icons, connec
             const bulb = button('cad-bulb', icons.tree.bulb, '');
             bulb.addEventListener('click', () => show(visible.map((on, i) => (i === k ? !on : on))));
             const swatch = el('span', 'cad-swatch');
-            swatch.dataset.layer = k;
             const words = el('button', 'cad-name cad-board-only', name);
             words.type = 'button';
             words.title = [`Show only ${name}`, layer.label && layer.label !== layer.name ? layer.label : layer.name].join(' · ');
@@ -263,7 +262,7 @@ export function boardPane(host, { board, measures = true, colours, icons, connec
             row.append(bulb, swatch, words);
             item.append(row);
             list.append(item);
-            rows.push({ row: item, bulb, name, k });
+            rows.push({ row: item, bulb, name, k, swatch });
         }
         body.append(list);
         for (const note of board.notes) body.append(el('p', 'cad-note', note));
@@ -271,7 +270,7 @@ export function boardPane(host, { board, measures = true, colours, icons, connec
         sync();
     }
     const paintSwatches = () => {
-        for (const swatch of side.querySelectorAll('.cad-swatch')) swatch.style.background = layerColour(board.layers[swatch.dataset.layer], colours).colour;
+        for (const { swatch, k } of rows) swatch.style.background = layerColour(board.layers[k], colours).colour;
     };
 
     const partRows = board.parts.map((part, id) => ({ id, name: part.ref, note: part.value ?? '' })).filter(({ name }) => name).sort((a, b) => inOrder(a.name, b.name));

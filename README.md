@@ -27,6 +27,7 @@ Online viewer for Fusion, FreeCAD, SolidWorks, STEP, IGES, BREP, STL, 3MF, OBJ, 
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/repo-dark.png"><img alt="caca's own repo, with its files listed beside the bracket from it" src="docs/images/repo.png"></picture> Look through a git repo | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/key-files-dark.png"><img alt="A project's readme, designs, boards and other key files in groups, beside the bracket from it" src="docs/images/key-files.png"></picture> Find the files that matter |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png"><img alt="A circuit board with one of its nets lit up, and the pads it joins listed" src="docs/images/board.png"></picture> Follow a net on a board | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/schematic-dark.png"><img alt="The board's schematic" src="docs/images/schematic.png"></picture> Read its schematic |
 | ![The same board in 3D, with a box for each part](docs/images/board-3d.png) See it made | ![An interactive BOM, with its parts in a table under the board](docs/images/ibom.png) Look up its parts |
+| ![A zip of Gerber files as one board, with its layers listed](docs/images/gerbers.png) Check its Gerbers | |
 
 ## Run it
 

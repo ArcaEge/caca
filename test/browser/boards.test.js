@@ -91,6 +91,9 @@ describe('circuit boards', () => {
     test('Gerbers in a zip stack up, and copper says what it joins', async () => {
         const page = await visit(zip('gerbers.zip', gerbers()));
         assert.equal(await page.locator('.cad-board-layer').count(), 8);
+        const swatches = await page.locator('.cad-board-layer .cad-swatch').evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor));
+        assert.equal(new Set(swatches).size, 8);
+        assert.ok(!swatches.includes('rgba(0, 0, 0, 0)'));
         await picture(page, 'gerbers');
         await press(page, 'Bottom');
         const box = await page.locator('.cad-board-canvas').boundingBox();

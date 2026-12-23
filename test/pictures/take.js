@@ -198,6 +198,14 @@ for (const theme of ['light', 'dark']) {
     await page.context().close();
 }
 {
+    // The Gerbers alone.
+    const page = await visit('light');
+    await page.setInputFiles('#files', zipped('gerbers.zip', gerbers()));
+    await shown(page);
+    await picture(page, 'gerbers');
+    await page.context().close();
+}
+{
     const page = await visit('dark');
     await page.setInputFiles('#files', { name: 'ibom.html', mimeType: 'text/html', buffer: Buffer.from(ibomPage()) });
     await shown(page);
