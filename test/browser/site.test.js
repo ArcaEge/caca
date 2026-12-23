@@ -864,6 +864,7 @@ describe('the look', () => {
                     await new Promise((go) => { window.arrive = go; });
                     const found = { ...body, name: 'Body5', hidden: true };
                     first.bodies.push(found);
+                    first.hidden = design.hiddenBodies = [];
                     return [{ component: 0, body: found }];
                 };
                 first.hidden = design.hiddenBodies = ['Body5'];
